@@ -11,7 +11,13 @@ import Place from '../../lib/models/Place.js';
 import { verifyAuth } from '../../lib/auth.js';
 import { rewriteMedia } from '../../lib/media.js';
 
-const withMedia = (data: unknown) => rewriteMedia(JSON.parse(JSON.stringify(data)));
+const withMedia = (data: unknown) => {
+  try {
+    return rewriteMedia(JSON.parse(JSON.stringify(data)));
+  } catch {
+    return data;
+  }
+};
 
 async function handler(req: VercelRequest, res: VercelResponse) {
   // Verify authentication

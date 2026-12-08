@@ -10,8 +10,15 @@ import Tool from '../lib/models/Tool.js';
 import Place from '../lib/models/Place.js';
 import { rewriteMedia } from '../lib/media.js';
 
-const send = (res: VercelResponse, data: unknown) =>
-  res.status(200).json({ success: true, data: rewriteMedia(JSON.parse(JSON.stringify(data))) });
+const send = (res: VercelResponse, data: unknown) => {
+  let payload = data;
+  try {
+    payload = rewriteMedia(JSON.parse(JSON.stringify(data)));
+  } catch {
+    payload = data;
+  }
+  return res.status(200).json({ success: true, data: payload });
+};
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') {
