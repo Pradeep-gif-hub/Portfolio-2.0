@@ -1,5 +1,51 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getSql } from "../lib/neon.js";
+import { mediaId } from "../lib/media.js";
+import { verifyAuth } from "../lib/auth.js";
+
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: "4mb",
+    },
+  },
+};
+
+const uploadImage = async (req: VercelRequest, res: VercelResponse) => {
+  if (!verifyAuth(req)) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const body = (req.body || {}) as { filename?: string; contentType?: string; dataBase64?: string };
+  const contentType = body.contentType || "";
+  const payload = String(body.dataBase64 || "").replace(/^data:[^;]+;base64,/, "");
+  if (!contentType.startsWith("image/") || !payload) {
+    return res.status(400).json({ error: "Choose an image file" });
+  }
+
+  const bytes = Buffer.from(payload, "base64");
+  if (bytes.length < 32 || bytes.length > 4_000_000) {
+    return res.status(400).json({ error: "Image must be under 4 MB" });
+  }
+
+  const id = mediaId(payload);
+  const sourceUrl = `upload://${body.filename || "photo"}/${id}`;
+
+  try {
+    const sql = getSql();
+    await sql`
+      INSERT INTO media (id, source_url, content_type, data_base64)
+      VALUES (${id}, ${sourceUrl}, ${contentType}, ${payload})
+      ON CONFLICT (id) DO UPDATE
+      SET content_type = EXCLUDED.content_type,
+          data_base64 = EXCLUDED.data_base64
+    `;
+    return res.status(200).json({ url: `/api/media?id=${id}` });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to store image";
+    return res.status(500).json({ error: message });
+  }
+};
 
 const idFromRequest = (req: VercelRequest): string => {
   const queryId = req.query.id;
@@ -10,6 +56,7 @@ const idFromRequest = (req: VercelRequest): string => {
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method === "POST") return uploadImage(req, res);
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }
