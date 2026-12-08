@@ -28,16 +28,22 @@ const getRecentTracks = async (apiKey: string, username: string) => {
     limit: '1',
     format: 'json',
   });
+  const url = `${LASTFM_API_ENDPOINT}?${params}`;
+  const userAgents = [
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    'awasthi-tech-now-playing/1.0 (https://awasthi.tech)',
+  ];
 
-  const response = await fetch(`${LASTFM_API_ENDPOINT}?${params}`, {
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': 'awasthi-tech-now-playing/1.0 (https://awasthi.tech)',
-    },
-  });
+  let response: Response | null = null;
+  let failure = '';
+  for (const userAgent of userAgents) {
+    response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': userAgent } });
+    if (response.ok) break;
+    failure = await response.text();
+  }
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch from Last.fm (${response.status})`);
+  if (!response || !response.ok) {
+    throw new Error(`Failed to fetch from Last.fm (${response?.status ?? 0}) ${failure.slice(0, 160)}`);
   }
 
   const data = await response.json();
