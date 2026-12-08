@@ -9,6 +9,7 @@ interface SpotifyTrack {
   album?: string;
   albumImageUrl?: string;
   songUrl?: string;
+  reason?: string;
 }
 
 export const SpotifyNowPlaying: React.FC = () => {
@@ -66,7 +67,11 @@ export const SpotifyNowPlaying: React.FC = () => {
           <Music className="text-theme-muted" size={20} />
           <h3 className="text-base font-semibold text-theme-text">Currently Vibing To</h3>
         </div>
-        <div className="text-theme-muted text-sm">Not playing anything right now</div>
+        <div className="text-theme-muted text-sm">
+          {track.reason === "pro"
+            ? "Last.fm is recording plays, but showing them here now needs Last.fm Pro on the API key."
+            : "Not playing anything right now"}
+        </div>
       </motion.div>
     );
   }

@@ -149,7 +149,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // Check if Last.fm credentials are configured
   if (!apiKey || usernames.length === 0) {
-    return res.status(200).json({ isPlaying: false, detail: "missing-key" });
+    return res.status(200).json({ isPlaying: false, reason: "missing-key" });
   }
 
   try {
@@ -175,6 +175,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } catch (error) {
     const detail = error instanceof Error ? error.message : "Last.fm request failed";
     console.error('[Last.fm] API error:', detail);
-    return res.status(200).json({ isPlaying: false, detail });
+    const reason = detail.includes("Pro Required") ? "pro" : "lastfm";
+    return res.status(200).json({ isPlaying: false, reason });
   }
 }
