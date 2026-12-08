@@ -25,7 +25,7 @@ Admin routes under `/admin` cover projects, blogs, experience, certifications, p
 
 ## Stack
 
-React 18, TypeScript, Vite, Tailwind, Framer Motion. API routes are Vercel serverless functions. Data is MongoDB through Mongoose. Admin login checks a bcrypt password hash, then emails a one-time code.
+React 18, TypeScript, Vite, Tailwind, Framer Motion. API routes are Vercel serverless functions. Data is MongoDB through Mongoose. Photos that used to be hosted on Postimg and ImgBB are stored in Neon Postgres and served from `/api/media`. Admin login checks a bcrypt password hash, then emails a one-time code.
 
 ## Run locally
 
@@ -51,6 +51,7 @@ SMTP_PASS=
 VITE_API_URL=/api
 LASTFM_API_KEY=
 LASTFM_USERNAME=
+DATABASE_URL=
 ```
 
 `JWT_SECRET` comes from `node generate-secrets.cjs`. `ADMIN_PASSWORD_HASH` comes from `node generate-password-hash.cjs`. The login API compares the typed password to that hash. SMTP is required for the email code. Last.fm is only for the now-playing widget.

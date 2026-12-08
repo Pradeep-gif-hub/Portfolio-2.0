@@ -8,6 +8,10 @@ import Project from '../lib/models/Project.js';
 import Settings from '../lib/models/Settings.js';
 import Tool from '../lib/models/Tool.js';
 import Place from '../lib/models/Place.js';
+import { rewriteMedia } from '../lib/media.js';
+
+const send = (res: VercelResponse, data: unknown) =>
+  res.status(200).json({ success: true, data: rewriteMedia(JSON.parse(JSON.stringify(data))) });
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') {
@@ -23,38 +27,38 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       case 'blogs':
         if (id) {
           const blog = await Blog.findOne({ slug: id });
-          return res.status(200).json({ success: true, data: blog });
+          return send(res, blog);
         }
         const blogs = await Blog.find({}).sort({ createdAt: -1 });
-        return res.status(200).json({ success: true, data: blogs });
+        return send(res, blogs);
 
       case 'certifications':
         const certifications = await Certification.find({}).sort({ year: -1 });
-        return res.status(200).json({ success: true, data: certifications });
+        return send(res, certifications);
 
       case 'experience':
         const experiences = await Experience.find({}).sort({ createdAt: -1 });
-        return res.status(200).json({ success: true, data: experiences });
+        return send(res, experiences);
 
       case 'gallery':
         const gallery = await Gallery.find({}).sort({ createdAt: -1 });
-        return res.status(200).json({ success: true, data: gallery });
+        return send(res, gallery);
 
       case 'projects':
         if (id) {
           const project = await Project.findOne({ slug: id });
-          return res.status(200).json({ success: true, data: project });
+          return send(res, project);
         }
         const projects = await Project.find({}).sort({ order: 1, createdAt: -1 });
         console.log(`[API] Fetched ${projects.length} projects, sorted by order`);
         projects.forEach((p: any) => {
           console.log(`  - ${p.title} (order: ${p.order}, created: ${p.createdAt?.toISOString().split('T')[0]})`);
         });
-        return res.status(200).json({ success: true, data: projects });
+        return send(res, projects);
 
       case 'settings':
         const settings = await Settings.findOne({});
-        return res.status(200).json({ success: true, data: settings });
+        return send(res, settings);
 
       case 'tools':
         const homepage = req.query.homepage === 'true';
@@ -63,11 +67,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           toolQuery.showOnHomepage = true;
         }
         const tools = await Tool.find(toolQuery).sort({ order: 1, name: 1 });
-        return res.status(200).json({ success: true, data: tools });
+        return send(res, tools);
 
       case 'places':
         const places = await Place.find({}).sort({ order: 1, createdAt: -1 });
-        return res.status(200).json({ success: true, data: places });
+        return send(res, places);
 
       default:
         return res.status(400).json({ error: 'Invalid type parameter' });

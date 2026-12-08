@@ -9,6 +9,9 @@ import Settings from '../../lib/models/Settings.js';
 import Tool from '../../lib/models/Tool.js';
 import Place from '../../lib/models/Place.js';
 import { verifyAuth } from '../../lib/auth.js';
+import { rewriteMedia } from '../../lib/media.js';
+
+const withMedia = (data: unknown) => rewriteMedia(JSON.parse(JSON.stringify(data)));
 
 async function handler(req: VercelRequest, res: VercelResponse) {
   // Verify authentication
@@ -48,7 +51,7 @@ async function handler(req: VercelRequest, res: VercelResponse) {
 async function handleBlogs(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     const blogs = await Blog.find({}).sort({ createdAt: -1 });
-    return res.status(200).json({ success: true, data: blogs });
+    return res.status(200).json({ success: true, data: withMedia(blogs) });
   }
 
   if (req.method === 'POST') {
@@ -60,7 +63,7 @@ async function handleBlogs(req: VercelRequest, res: VercelResponse) {
     const { id, ...updates } = req.body;
     const blog = await Blog.findByIdAndUpdate(id, updates, { new: true });
     if (!blog) return res.status(404).json({ error: 'Blog not found' });
-    return res.status(200).json({ success: true, data: blog });
+    return res.status(200).json({ success: true, data: withMedia(blog) });
   }
 
   if (req.method === 'DELETE') {
@@ -77,7 +80,7 @@ async function handleBlogs(req: VercelRequest, res: VercelResponse) {
 async function handleCertifications(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     const certifications = await Certification.find({}).sort({ year: -1 });
-    return res.status(200).json({ success: true, data: certifications });
+    return res.status(200).json({ success: true, data: withMedia(certifications) });
   }
 
   if (req.method === 'POST') {
@@ -89,7 +92,7 @@ async function handleCertifications(req: VercelRequest, res: VercelResponse) {
     const { id, ...updates } = req.body;
     const certification = await Certification.findByIdAndUpdate(id, updates, { new: true });
     if (!certification) return res.status(404).json({ error: 'Certification not found' });
-    return res.status(200).json({ success: true, data: certification });
+    return res.status(200).json({ success: true, data: withMedia(certification) });
   }
 
   if (req.method === 'DELETE') {
@@ -106,7 +109,7 @@ async function handleCertifications(req: VercelRequest, res: VercelResponse) {
 async function handleExperience(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     const experiences = await Experience.find({}).sort({ createdAt: -1 });
-    return res.status(200).json({ success: true, data: experiences });
+    return res.status(200).json({ success: true, data: withMedia(experiences) });
   }
 
   if (req.method === 'POST') {
@@ -118,7 +121,7 @@ async function handleExperience(req: VercelRequest, res: VercelResponse) {
     const { id, ...updates } = req.body;
     const experience = await Experience.findByIdAndUpdate(id, updates, { new: true });
     if (!experience) return res.status(404).json({ error: 'Experience not found' });
-    return res.status(200).json({ success: true, data: experience });
+    return res.status(200).json({ success: true, data: withMedia(experience) });
   }
 
   if (req.method === 'DELETE') {
@@ -135,7 +138,7 @@ async function handleExperience(req: VercelRequest, res: VercelResponse) {
 async function handleGallery(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     const gallery = await Gallery.find({}).sort({ createdAt: -1 });
-    return res.status(200).json({ success: true, data: gallery });
+    return res.status(200).json({ success: true, data: withMedia(gallery) });
   }
 
   if (req.method === 'POST') {
@@ -147,7 +150,7 @@ async function handleGallery(req: VercelRequest, res: VercelResponse) {
     const { id, ...updates } = req.body;
     const item = await Gallery.findByIdAndUpdate(id, updates, { new: true });
     if (!item) return res.status(404).json({ error: 'Gallery item not found' });
-    return res.status(200).json({ success: true, data: item });
+    return res.status(200).json({ success: true, data: withMedia(item) });
   }
 
   if (req.method === 'DELETE') {
@@ -168,7 +171,7 @@ async function handleProjects(req: VercelRequest, res: VercelResponse) {
     projects.forEach((p: any) => {
       console.log(`  - ${p.title} (order: ${p.order}, id: ${p._id})`);
     });
-    return res.status(200).json({ success: true, data: projects });
+    return res.status(200).json({ success: true, data: withMedia(projects) });
   }
 
   if (req.method === 'POST') {
@@ -186,7 +189,7 @@ async function handleProjects(req: VercelRequest, res: VercelResponse) {
     const project = await Project.findByIdAndUpdate(id, updates, { new: true });
     if (!project) return res.status(404).json({ error: 'Project not found' });
     console.log(`[AdminAPI] Updated project: ${project.title} with order: ${project.order}`);
-    return res.status(200).json({ success: true, data: project });
+    return res.status(200).json({ success: true, data: withMedia(project) });
   }
 
   if (req.method === 'DELETE') {
@@ -204,7 +207,7 @@ async function handleProjects(req: VercelRequest, res: VercelResponse) {
 async function handleSettings(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     const settings = await Settings.findOne({});
-    return res.status(200).json({ success: true, data: settings });
+    return res.status(200).json({ success: true, data: withMedia(settings) });
   }
 
   if (req.method === 'PUT') {
@@ -212,7 +215,7 @@ async function handleSettings(req: VercelRequest, res: VercelResponse) {
       new: true, 
       upsert: true 
     });
-    return res.status(200).json({ success: true, data: settings });
+    return res.status(200).json({ success: true, data: withMedia(settings) });
   }
 
   return res.status(405).json({ error: 'Method not allowed' });
@@ -222,7 +225,7 @@ async function handleSettings(req: VercelRequest, res: VercelResponse) {
 async function handleTools(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     const tools = await Tool.find({}).sort({ name: 1 });
-    return res.status(200).json({ success: true, data: tools });
+    return res.status(200).json({ success: true, data: withMedia(tools) });
   }
 
   if (req.method === 'POST') {
@@ -234,7 +237,7 @@ async function handleTools(req: VercelRequest, res: VercelResponse) {
     const { id, ...updates } = req.body;
     const tool = await Tool.findByIdAndUpdate(id, updates, { new: true });
     if (!tool) return res.status(404).json({ error: 'Tool not found' });
-    return res.status(200).json({ success: true, data: tool });
+    return res.status(200).json({ success: true, data: withMedia(tool) });
   }
 
   if (req.method === 'DELETE') {
@@ -251,7 +254,7 @@ async function handleTools(req: VercelRequest, res: VercelResponse) {
 async function handlePlaces(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     const places = await Place.find({}).sort({ order: 1, createdAt: -1 });
-    return res.status(200).json({ success: true, data: places });
+    return res.status(200).json({ success: true, data: withMedia(places) });
   }
 
   if (req.method === 'POST') {
@@ -260,7 +263,7 @@ async function handlePlaces(req: VercelRequest, res: VercelResponse) {
       const existing = await Place.findOne({ name: new RegExp(`^${name}$`, 'i') });
       if (existing) {
         const updated = await Place.findByIdAndUpdate(existing._id, req.body, { new: true });
-        return res.status(200).json({ success: true, data: updated });
+        return res.status(200).json({ success: true, data: withMedia(updated) });
       }
     }
     const place = await Place.create(req.body);
@@ -282,7 +285,7 @@ async function handlePlaces(req: VercelRequest, res: VercelResponse) {
     if (!place) {
       place = await Place.create(req.body);
     }
-    return res.status(200).json({ success: true, data: place });
+    return res.status(200).json({ success: true, data: withMedia(place) });
   }
 
   if (req.method === 'DELETE') {

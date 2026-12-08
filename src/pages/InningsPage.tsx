@@ -4,6 +4,7 @@ import {
     GraduationCap, Building2, Rocket, Users, Gamepad2, Cpu,
     ChevronLeft, ChevronRight
 } from "lucide-react";
+import { mediaUrl } from "../utils/media";
 
 /* ═══════════════════════════════════════════════════════════
    MILESTONE DATA
@@ -443,7 +444,7 @@ const DetailPanel: React.FC<{ milestone: Milestone | null; onClose: () => void }
                         <div className="relative overflow-hidden bg-theme-subtle border-b border-theme-border h-60 sm:h-80 md:h-[480px]">
                             <motion.img
                                 key={currentImage}
-                                src={milestone.image[currentImage]}
+                                src={mediaUrl(milestone.image[currentImage])}
                                 alt={milestone.title}
                                 className="w-full h-full object-cover"
                                 initial={{ opacity: 0 }}
