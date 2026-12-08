@@ -7,27 +7,6 @@ const {
 
 const LASTFM_API_ENDPOINT = 'https://ws.audioscrobbler.com/2.0/';
 
-// Fetch OpenGraph image from Last.fm track page as fallback
-const fetchOpenGraphImage = async (url: string): Promise<string | null> => {
-  try {
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(2000),
-      headers: { 'User-Agent': 'awasthi-tech-now-playing/1.0 (https://awasthi.tech)' },
-    });
-    if (!response.ok) return null;
-    
-    const html = await response.text();
-    const ogImageMatch = html.match(/<meta property="og:image" content="([^"]+)"/);
-    
-    if (ogImageMatch && ogImageMatch[1]) {
-      return ogImageMatch[1];
-    }
-  } catch (error) {
-    console.error('Error fetching OpenGraph image:', error);
-  }
-  return null;
-};
-
 const usernameFromEnv = (value: string) => {
   const trimmed = value.trim();
   if (!trimmed) return '';
@@ -110,36 +89,25 @@ const getRecentTracks = async (apiKey: string, username: string) => {
   console.log('[Last.fm] Extracted albumImageUrl:', albumImageUrl);
   console.log('[Last.fm] Album ImageUrl is empty?', !albumImageUrl);
 
-  // Fallback: If no image URL from Last.fm, try to fetch from OpenGraph
-  if (!albumImageUrl && track.url) {
-    console.log('[Last.fm] Attempting OpenGraph fallback for:', track.url);
-    const ogImage = await fetchOpenGraphImage(track.url);
-    if (ogImage) {
-      albumImageUrl = ogImage;
-      console.log('[Last.fm] OpenGraph image found:', ogImage);
-    } else {
-      console.log('[Last.fm] OpenGraph fallback returned no image');
+  if (!albumImageUrl) {
+    const albumName = track.album?.['#text'] || track.album || '';
+    const artistName = track.artist?.['#text'] || track.artist || '';
+    const query = `${track.name} ${artistName} ${albumName}`.trim();
+    try {
+      const lookup = await fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`,
+        { signal: AbortSignal.timeout(2000) }
+      );
+      const body = lookup.ok ? await lookup.json() : null;
+      const artwork = body?.results?.[0]?.artworkUrl100 as string | undefined;
+      if (artwork) albumImageUrl = artwork.replace('100x100bb', '300x300bb');
+    } catch {
+      albumImageUrl = '';
     }
   }
 
-  // Additional fallback: Try to construct image from MB API or use Spotify album art
-  if (!albumImageUrl && track.album) {
-    const albumName = track.album?.['#text'] || track.album;
-    const artistName = track.artist?.['#text'] || track.artist;
-    // Construct Last.fm album search URL
-    const searchUrl = `https://www.last.fm/search?q=${encodeURIComponent(albumName)}+${encodeURIComponent(artistName)}&type=album`;
-    console.log('[Last.fm] Trying to fetch from album search page:', searchUrl);
-    const ogImage = await fetchOpenGraphImage(searchUrl);
-    if (ogImage) {
-      albumImageUrl = ogImage;
-      console.log('[Last.fm] Album search OpenGraph image found:', ogImage);
-    }
-  }
-
-  // Final fallback: Generic placeholder
   if (!albumImageUrl) {
     albumImageUrl = `https://lastfm.freetls.fastly.net/i/u/300x300/2a96cbd8b46e442fc41c2b86b821562f.png`;
-    console.log('[Last.fm] Using Last.fm placeholder image');
   }
 
   return {
@@ -168,16 +136,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const apiKey = (process.env.LASTFM_API_KEY || LASTFM_API_KEY).trim();
-  const username = usernameFromEnv(process.env.LASTFM_USERNAME || LASTFM_USERNAME);
+  const configuredUser = usernameFromEnv(process.env.LASTFM_USERNAME || LASTFM_USERNAME);
+  const usernames = [configuredUser, "Pawasthi063"].filter(
+    (name, index, all) => name && all.findIndex((item) => item.toLowerCase() === name.toLowerCase()) === index
+  );
 
   // Check if Last.fm credentials are configured
-  if (!apiKey || !username) {
+  if (!apiKey || usernames.length === 0) {
     console.warn('[Last.fm] Missing credentials: API_KEY or USERNAME');
     return res.status(200).json({ isPlaying: false });
   }
 
   try {
-    const nowPlaying = await getRecentTracks(apiKey, username);
+    let nowPlaying: { isPlaying: boolean; title?: string } = { isPlaying: false };
+    let lastError: unknown;
+    for (const name of usernames) {
+      try {
+        const track = await getRecentTracks(apiKey, name);
+        if (track.title) {
+          nowPlaying = track;
+          break;
+        }
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (!nowPlaying.title && lastError) throw lastError;
     
     // Cache briefly so a song change shows up on the next poll
     res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=30');
