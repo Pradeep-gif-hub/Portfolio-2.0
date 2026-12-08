@@ -55,7 +55,7 @@ LISTENBRAINZ_USERNAME=pradeephub
 DATABASE_URL=
 ```
 
-`JWT_SECRET` comes from `node generate-secrets.cjs`. `ADMIN_PASSWORD_HASH` comes from `node generate-password-hash.cjs`. The login API compares the typed password to that hash. SMTP is required for the email code. Last.fm is only for the now-playing widget.
+`JWT_SECRET` comes from `node generate-secrets.cjs`. `ADMIN_PASSWORD_HASH` comes from `node generate-password-hash.cjs`. The login API compares the typed password to that hash. SMTP is required for the email code. ListenBrainz supplies the now-playing widget from the connected Spotify account.
 
 Then:
 
