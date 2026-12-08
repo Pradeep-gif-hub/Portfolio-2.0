@@ -17,14 +17,13 @@ export const SpotifyNowPlaying: React.FC = () => {
 
   useEffect(() => {
     fetchNowPlaying();
-    // Refresh every 30 seconds
-    const interval = setInterval(fetchNowPlaying, 30000);
+    const interval = setInterval(fetchNowPlaying, 15000);
     return () => clearInterval(interval);
   }, []);
 
   const fetchNowPlaying = async () => {
     try {
-      const response = await fetch('/api/spotify/now-playing');
+      const response = await fetch('/api/spotify/now-playing', { cache: 'no-store' });
       if (!response.ok) {
         setTrack({ isPlaying: false });
         setLoading(false);
@@ -56,7 +55,7 @@ export const SpotifyNowPlaying: React.FC = () => {
     );
   }
 
-  if (!track.isPlaying) {
+  if (!track.title) {
     return (
       <motion.div
         initial={{ opacity: 0 }}
@@ -80,7 +79,9 @@ export const SpotifyNowPlaying: React.FC = () => {
     >
       <div className="flex items-center gap-3 mb-4">
         <Music className="text-theme-accent" size={20} />
-        <h3 className="text-base font-semibold text-theme-text">Currently Vibing To</h3>
+        <h3 className="text-base font-semibold text-theme-text">
+          {track.isPlaying ? "Currently Vibing To" : "Last Played"}
+        </h3>
       </div>
 
       <div className="flex gap-4 items-start">
@@ -125,6 +126,7 @@ export const SpotifyNowPlaying: React.FC = () => {
           </div>
 
           {/* Animated Sound Bars */}
+          {track.isPlaying && (
           <div className="flex gap-1 mt-3">
             {[...Array(4)].map((_, i) => (
               <motion.div
@@ -142,6 +144,7 @@ export const SpotifyNowPlaying: React.FC = () => {
               />
             ))}
           </div>
+          )}
         </div>
       </div>
     </motion.div>

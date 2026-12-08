@@ -10,7 +10,10 @@ const LASTFM_API_ENDPOINT = 'https://ws.audioscrobbler.com/2.0/';
 // Fetch OpenGraph image from Last.fm track page as fallback
 const fetchOpenGraphImage = async (url: string): Promise<string | null> => {
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(2000),
+      headers: { 'User-Agent': 'awasthi-tech-now-playing/1.0 (https://awasthi.tech)' },
+    });
     if (!response.ok) return null;
     
     const html = await response.text();
@@ -25,6 +28,19 @@ const fetchOpenGraphImage = async (url: string): Promise<string | null> => {
   return null;
 };
 
+const usernameFromEnv = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  try {
+    const url = new URL(trimmed);
+    const parts = url.pathname.split('/').filter(Boolean);
+    const userIndex = parts.findIndex((part) => part.toLowerCase() === 'user');
+    return userIndex >= 0 ? parts[userIndex + 1] || '' : parts[parts.length - 1] || '';
+  } catch {
+    return trimmed.replace(/^@/, '');
+  }
+};
+
 const getRecentTracks = async (apiKey: string, username: string) => {
   const params = new URLSearchParams({
     method: 'user.getrecenttracks',
@@ -34,24 +50,36 @@ const getRecentTracks = async (apiKey: string, username: string) => {
     format: 'json',
   });
 
-  const response = await fetch(`${LASTFM_API_ENDPOINT}?${params}`);
+  const response = await fetch(`${LASTFM_API_ENDPOINT}?${params}`, {
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'awasthi-tech-now-playing/1.0 (https://awasthi.tech)',
+    },
+  });
 
   if (!response.ok) {
-    throw new Error('Failed to fetch from Last.fm');
+    throw new Error(`Failed to fetch from Last.fm (${response.status})`);
   }
 
   const data = await response.json();
 
-  if (!data.recenttracks || !data.recenttracks.track) {
+  if (data.error) {
+    throw new Error(data.message || 'Last.fm rejected the request');
+  }
+
+  const tracks = data.recenttracks?.track;
+  const track = Array.isArray(tracks) ? tracks[0] : tracks;
+
+  if (!track?.name) {
     return { isPlaying: false };
   }
 
-  const track = Array.isArray(data.recenttracks.track) 
-    ? data.recenttracks.track[0] 
-    : data.recenttracks.track;
-
-  // Check if the track is currently playing (has @attr.nowplaying)
-  const isPlaying = track['@attr']?.nowplaying === 'true';
+  // Spotify's Last.fm connection often scrobbles the song without the
+  // nowplaying flag, and omits `date` while it is still the current track.
+  const nowPlayingFlag = String(track['@attr']?.nowplaying ?? '').toLowerCase() === 'true';
+  const playedAt = Number(track.date?.uts || 0);
+  const ageSeconds = playedAt ? Date.now() / 1000 - playedAt : null;
+  const isPlaying = nowPlayingFlag || ageSeconds === null || ageSeconds < 10 * 60;
 
   // Enhanced image extraction logic - try all image sizes
   let albumImageUrl = '';
@@ -139,17 +167,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const apiKey = (process.env.LASTFM_API_KEY || LASTFM_API_KEY).trim();
+  const username = usernameFromEnv(process.env.LASTFM_USERNAME || LASTFM_USERNAME);
+
   // Check if Last.fm credentials are configured
-  if (!LASTFM_API_KEY || !LASTFM_USERNAME) {
+  if (!apiKey || !username) {
     console.warn('[Last.fm] Missing credentials: API_KEY or USERNAME');
     return res.status(200).json({ isPlaying: false });
   }
 
   try {
-    const nowPlaying = await getRecentTracks(LASTFM_API_KEY, LASTFM_USERNAME);
+    const nowPlaying = await getRecentTracks(apiKey, username);
     
-    // Cache for 30 seconds
-    res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate');
+    // Cache briefly so a song change shows up on the next poll
+    res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=30');
     
     return res.status(200).json(nowPlaying);
   } catch (error) {
