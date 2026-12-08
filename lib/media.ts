@@ -1,4 +1,4 @@
-const HOST = /(?:^|\/\/)(?:i\.postimg\.cc|postimg\.cc|i\.ibb\.co|ibb\.co|imgbb\.com)(?:\/|$)/i;
+import { hostedIds } from "./hostedIds.js";
 
 export const mediaId = (url: string): string => {
   let a = 2166136261;
@@ -11,12 +11,13 @@ export const mediaId = (url: string): string => {
   return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
 };
 
-export const isHostedImage = (url: string): boolean => HOST.test(url);
+export const isHostedImage = (url: string): boolean => hostedIds.has(mediaId(url));
 
 export const mediaUrl = (url: string): string => {
-  if (!url || url.startsWith("/api/media")) return url;
-  if (!HOST.test(url)) return url;
-  return `/api/media?id=${mediaId(url)}`;
+  if (!url || url.startsWith("/api/media") || !url.startsWith("http")) return url;
+  const id = mediaId(url);
+  if (!hostedIds.has(id)) return url;
+  return `/api/media?id=${id}`;
 };
 
 export const rewriteMedia = <T>(value: T): T => {
