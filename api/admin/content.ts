@@ -143,13 +143,24 @@ async function handleExperience(req: VercelRequest, res: VercelResponse) {
 // Gallery handler
 async function handleGallery(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
-    const gallery = await Gallery.find({}).sort({ createdAt: -1 });
+    const gallery = await Gallery.find({}).sort({ order: 1, createdAt: -1 });
     return res.status(200).json({ success: true, data: withMedia(gallery) });
   }
 
   if (req.method === 'POST') {
-    const item = await Gallery.create(req.body);
+    const highest = await Gallery.findOne({ order: { $type: 'number' } }).sort({ order: -1 }).select('order');
+    const order = typeof highest?.order === 'number' ? highest.order + 1 : await Gallery.countDocuments();
+    const item = await Gallery.create({ ...req.body, order });
     return res.status(201).json({ success: true, data: item });
+  }
+
+  if (req.method === 'PUT' && Array.isArray(req.body?.order)) {
+    const ids = req.body.order.filter((id: unknown) => typeof id === 'string' && id.length > 0);
+    await Promise.all(
+      ids.map((id: string, index: number) => Gallery.updateOne({ _id: id }, { $set: { order: index } }))
+    );
+    const gallery = await Gallery.find({}).sort({ order: 1, createdAt: -1 });
+    return res.status(200).json({ success: true, data: withMedia(gallery) });
   }
 
   if (req.method === 'PUT') {

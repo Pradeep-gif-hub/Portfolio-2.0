@@ -6,6 +6,7 @@ export interface IGallery extends Document {
   description?: string;
   category?: string;
   date?: Date;
+  order?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -17,11 +18,11 @@ const GallerySchema = new Schema<IGallery>(
     description: { type: String },
     category: { type: String },
     date: { type: Date },
+    order: { type: Number },
   },
   { timestamps: true }
 );
 
-// Create compound index for efficient sorting by date
-GallerySchema.index({ date: -1, createdAt: -1 });
+GallerySchema.index({ order: 1, createdAt: -1 });
 
 export default mongoose.models.Gallery || mongoose.model<IGallery>('Gallery', GallerySchema);

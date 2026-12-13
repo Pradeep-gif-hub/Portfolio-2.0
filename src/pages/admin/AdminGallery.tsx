@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Edit2, Trash2, X, Save, Image as ImageIcon } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Save, Image as ImageIcon, GripVertical } from 'lucide-react';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { ProtectedRoute } from '../../components/admin/ProtectedRoute';
 import { Button } from '../../components/ui/Button';
@@ -12,6 +12,7 @@ interface GalleryItem {
   description?: string;
   category?: string;
   date?: string;
+  order?: number;
 }
 
 // API functions
@@ -50,6 +51,19 @@ const galleryApi = {
     const data = await response.json();
     return data.data;
   },
+  reorder: async (ids: string[]) => {
+    const response = await fetch('/api/admin/content?type=gallery', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${sessionStorage.getItem('admin_token')}`
+      },
+      body: JSON.stringify({ order: ids }),
+    });
+    if (!response.ok) throw new Error('Failed to save gallery order');
+    const data = await response.json();
+    return data.data;
+  },
   delete: async (id: string) => {
     const response = await fetch(`/api/admin/content?type=gallery&id=${id}`, {
       method: 'DELETE',
@@ -73,6 +87,10 @@ export const AdminGallery = () => {
     date: '',
   });
   const [imageUploading, setImageUploading] = useState(false);
+  const [orderDirty, setOrderDirty] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const dragIndex = useRef<number | null>(null);
 
   useEffect(() => {
     fetchGallery();
@@ -83,6 +101,7 @@ export const AdminGallery = () => {
       setLoading(true);
       const data = await galleryApi.getAll();
       setGallery(Array.isArray(data) ? data : []);
+      setOrderDirty(false);
     } catch (error) {
 
       alert('Failed to load gallery');
@@ -187,6 +206,33 @@ export const AdminGallery = () => {
     }
   };
 
+  const moveGalleryItem = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0) return;
+    setGallery((prev) => {
+      if (to >= prev.length) return prev;
+      const next = [...prev];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+    setOrderDirty(true);
+  };
+
+  const saveOrder = async () => {
+    const ids = gallery.map((item) => item._id).filter((id): id is string => Boolean(id));
+    if (ids.length === 0) return;
+    setSavingOrder(true);
+    try {
+      const data = await galleryApi.reorder(ids);
+      setGallery(Array.isArray(data) ? data : gallery);
+      setOrderDirty(false);
+    } catch {
+      alert('Failed to save gallery order');
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
   const handleCloseModal = () => {
     setShowModal(false);
     resetForm();
@@ -212,16 +258,29 @@ export const AdminGallery = () => {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
             <div>
               <h1 className="heading-2 mb-1">Gallery Management</h1>
-              <p className="text-theme-muted text-sm">Manage your portfolio gallery images</p>
+              <p className="text-theme-muted text-sm">Drag photos into place, then save. The public gallery uses this order.</p>
             </div>
-            <Button
-              onClick={() => setShowModal(true)}
-              variant="primary"
-              className="flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-start"
-            >
-              <Plus size={18} />
-              Add Gallery Item
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              {gallery.length > 0 && (
+                <Button
+                  onClick={saveOrder}
+                  variant="secondary"
+                  disabled={!orderDirty || savingOrder}
+                  className="flex items-center gap-2 justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Save size={18} />
+                  {savingOrder ? 'Saving…' : 'Save order'}
+                </Button>
+              )}
+              <Button
+                onClick={() => setShowModal(true)}
+                variant="primary"
+                className="flex items-center gap-2 justify-center"
+              >
+                <Plus size={18} />
+                Add Gallery Item
+              </Button>
+            </div>
           </div>
 
           {gallery.length === 0 ? (
@@ -235,15 +294,37 @@ export const AdminGallery = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {gallery.map((item) => (
+              {gallery.map((item, index) => (
                 <div
                   key={item._id}
-                  className="surface-card overflow-hidden"
+                  draggable
+                  onDragStart={() => {
+                    dragIndex.current = index;
+                    setDraggingId(item._id || null);
+                  }}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    const from = dragIndex.current;
+                    if (from === null || from === index) return;
+                    dragIndex.current = index;
+                    moveGalleryItem(from, index);
+                  }}
+                  onDrop={(event) => event.preventDefault()}
+                  onDragEnd={() => {
+                    dragIndex.current = null;
+                    setDraggingId(null);
+                  }}
+                  className={`surface-card overflow-hidden cursor-grab active:cursor-grabbing ${draggingId === item._id ? 'opacity-60 ring-2 ring-theme-accent' : ''}`}
                 >
                   <div className="relative aspect-square bg-theme-subtle">
+                    <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 bg-theme-surface/90 border border-theme-border text-theme-text text-xs font-medium rounded-full">
+                      <GripVertical size={12} />
+                      {index + 1}
+                    </span>
                     <img
                       src={item.image}
                       alt={item.title}
+                      draggable={false}
                       className="w-full h-full object-cover"
                     />
                     {item.category && (
@@ -265,12 +346,16 @@ export const AdminGallery = () => {
                       </div>
                       <div className="flex gap-1">
                         <button
+                          draggable={false}
+                          onMouseDown={(event) => event.stopPropagation()}
                           onClick={() => handleEdit(item)}
                           className="p-2 hover:bg-theme-subtle text-theme-accent rounded-lg transition-colors"
                         >
                           <Edit2 size={16} />
                         </button>
                         <button
+                          draggable={false}
+                          onMouseDown={(event) => event.stopPropagation()}
                           onClick={() => handleDelete(item._id!)}
                           className="p-2 hover:bg-theme-subtle text-rose-600 dark:text-rose-400 rounded-lg transition-colors"
                         >

@@ -48,7 +48,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return send(res, experiences);
 
       case 'gallery':
-        const gallery = await Gallery.find({}).sort({ createdAt: -1 });
+        const gallery = await Gallery.find({}).sort({ order: 1, createdAt: -1 });
         return send(res, gallery);
 
       case 'projects':
