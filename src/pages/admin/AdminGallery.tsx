@@ -72,6 +72,7 @@ export const AdminGallery = () => {
     category: '',
     date: '',
   });
+  const [imageUploading, setImageUploading] = useState(false);
 
   useEffect(() => {
     fetchGallery();
@@ -143,6 +144,47 @@ export const AdminGallery = () => {
       category: '',
       date: '',
     });
+  };
+
+  const uploadGalleryImage = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      alert('Choose a photo from your computer.');
+      return;
+    }
+    if (file.size > 4_000_000) {
+      alert('Photo must be under 4 MB.');
+      return;
+    }
+
+    setImageUploading(true);
+    try {
+      const dataBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read that photo'));
+        reader.readAsDataURL(file);
+      });
+      const response = await fetch('/api/media', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${sessionStorage.getItem('admin_token')}`,
+        },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type,
+          dataBase64,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.url) throw new Error(data.error || 'Upload failed');
+      setFormData((prev) => ({ ...prev, image: data.url }));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Upload failed');
+    } finally {
+      setImageUploading(false);
+    }
   };
 
   const handleCloseModal = () => {
@@ -285,17 +327,33 @@ export const AdminGallery = () => {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium mb-2 text-theme-text">Image URL *</label>
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="block text-sm font-medium text-theme-text">Photo *</label>
+                          <label className="text-xs text-theme-accent hover:underline flex items-center gap-1 cursor-pointer">
+                            <ImageIcon size={12} />
+                            {imageUploading ? 'Uploading…' : 'Choose from computer'}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={imageUploading}
+                              onChange={(e) => {
+                                uploadGalleryImage(e.target.files?.[0]);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
                         <input
-                          type="url"
+                          type="text"
                           value={formData.image}
                           onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                          placeholder="https://example.com/image.jpg"
+                          placeholder="Upload a photo, or paste an image URL"
                           className="w-full px-4 py-2 bg-theme-subtle border border-theme-border-strong rounded-lg focus:outline-none focus:border-theme-accent focus:ring-2 focus:ring-theme-accent/60 focus:ring-offset-2 focus:ring-offset-theme-bg text-theme-text"
                           required
                         />
                         <p className="text-xs text-theme-muted mt-1">
-                          Use <a href="https://imgbb.com" target="_blank" rel="noopener noreferrer" className="text-theme-accent hover:underline">ImgBB</a> for free image hosting
+                          Photos are saved in your database. Max 4 MB.
                         </p>
                         {formData.image && (
                           <img
