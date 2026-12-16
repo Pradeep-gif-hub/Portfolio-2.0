@@ -11,6 +11,7 @@ const navLinks = [
   { label: "Home", href: "/" },
   { label: "Projects", href: "/projects" },
   { label: "Gallery", href: "/gallery" },
+  { label: "Figuring out", href: "/figuring-out" },
   { label: "Places", href: "/places" },
   { label: "Certifications", href: "/certifications" },
   { label: "Career Innings", href: "/innings" },
