@@ -11,18 +11,40 @@ interface FiguredVideo {
   src: string;
 }
 
-const videos: FiguredVideo[] = [
-  {
-    id: "mpu6050-demo",
-    title: "MPU6050 demo",
-    description: "A demo of the MPU6050 motion sensor.",
-    src: "/videos/mpu6050-demo.mp4",
-  },
-];
+const builtInVideo: FiguredVideo = {
+  id: "mpu6050",
+  title: "Application of Kalman Filter in MPU 6050 Sensor",
+  description: "",
+  src: "/videos/mpu6050-demo.mp4",
+};
 
 export const FiguringOutPage: React.FC = () => {
+  const [videos, setVideos] = useState<FiguredVideo[]>([builtInVideo]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const selected = selectedIndex === null ? null : videos[selectedIndex];
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const response = await fetch("/api/public-data?type=videos");
+        if (!response.ok) return;
+        const payload = await response.json();
+        const uploaded = Array.isArray(payload.data) ? payload.data : [];
+        const extra = uploaded
+          .filter((item: { url?: string }) => item.url && item.url !== builtInVideo.src)
+          .map((item: { _id: string; title: string; description?: string; url: string }) => ({
+            id: item._id,
+            title: item.title,
+            description: item.description || "",
+            src: item.url,
+          }));
+        setVideos([builtInVideo, ...extra]);
+      } catch {
+        setVideos([builtInVideo]);
+      }
+    };
+    load();
+  }, []);
 
   useEffect(() => {
     if (selectedIndex === null) return;
@@ -76,7 +98,7 @@ export const FiguringOutPage: React.FC = () => {
               >
                 <span>
                   <span className="block text-white font-medium text-sm">{video.title}</span>
-                  <span className="block text-neutral-300 text-xs">{video.description}</span>
+                  {video.description && <span className="block text-neutral-300 text-xs">{video.description}</span>}
                 </span>
               </span>
             </button>

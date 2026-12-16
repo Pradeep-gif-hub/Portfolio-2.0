@@ -8,6 +8,7 @@ import Project from '../lib/models/Project.js';
 import Settings from '../lib/models/Settings.js';
 import Tool from '../lib/models/Tool.js';
 import Place from '../lib/models/Place.js';
+import Video from '../lib/models/Video.js';
 import { rewriteMedia } from '../lib/media.js';
 
 const send = (res: VercelResponse, data: unknown) => {
@@ -79,6 +80,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       case 'places':
         const places = await Place.find({}).sort({ order: 1, createdAt: -1 });
         return send(res, places);
+
+      case 'videos':
+        const videos = await Video.find({}).sort({ order: 1, createdAt: -1 });
+        return send(res, videos);
 
       default:
         return res.status(400).json({ error: 'Invalid type parameter' });
