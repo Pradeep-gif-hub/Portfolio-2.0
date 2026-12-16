@@ -17,6 +17,7 @@ import ExperienceDetailPage from "./pages/ExperienceDetailPage";
 import CertificationDetailPage from "./pages/CertificationDetailPage";
 import BlogDetailPage from "./pages/BlogDetailPage";
 import InningsPage from "./pages/InningsPage";
+import { JourneyPage } from "./pages/JourneyPage";
 import { AdminLoginPage } from "./pages/AdminLoginPage";
 import { AdminDashboard } from "./pages/admin/AdminDashboard";
 import { AdminProjects } from "./pages/admin/AdminProjects";
@@ -62,6 +63,7 @@ export const AppRouter = () => {
               <Route path="certifications" element={<CertificationsPage />} />
               <Route path="innings" element={<InningsPage />} />
               <Route path="about" element={<AboutPage />} />
+              <Route path="journey" element={<JourneyPage />} />
               <Route path="links" element={<LinksPage />} />
               <Route path="experience/:id" element={<ExperienceDetailPage />} />
               <Route path="certification/:id" element={<CertificationDetailPage />} />

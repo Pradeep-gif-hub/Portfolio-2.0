@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
     GraduationCap, Building2, Rocket, Users, Gamepad2, Cpu,
@@ -606,8 +607,16 @@ const Background: React.FC = () => (
 );
 
 const InningsPage: React.FC = () => {
+    const [searchParams] = useSearchParams();
     const [activeId, setActiveId] = useState<string | null>(null);
     const [destOpen, setDestOpen] = useState(false);
+
+    useEffect(() => {
+        const open = searchParams.get("open");
+        if (open && MILESTONES.some((milestone) => milestone.id === open)) {
+            setActiveId(open);
+        }
+    }, [searchParams]);
 
     const activeMilestone = MILESTONES.find((m) => m.id === activeId) ?? null;
 
