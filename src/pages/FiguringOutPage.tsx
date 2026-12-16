@@ -54,6 +54,13 @@ const videos: FiguredVideo[] = [
     src: "/videos/conveyor-belt.mp4",
     contributors: [],
   },
+  {
+    id: "diff-frequency-waves",
+    title: "Diff Frequency Waves Generater",
+    src: "/videos/diff-frequency-waves.mp4",
+    silent: true,
+    contributors: [],
+  },
 ];
 
 const ContributorLinks = ({ people }: { people: Contributor[] }) => people.length === 0 ? null : (
