@@ -85,6 +85,12 @@ const videos: FiguredVideo[] = [
     src: "/videos/merry-christmas-leds.mp4",
     contributors: [],
   },
+  {
+    id: "joystick-servo",
+    title: "Joystick based Servo Control",
+    src: "/videos/joystick-servo.mp4",
+    contributors: [],
+  },
 ];
 
 const ContributorLinks = ({ people }: { people: Contributor[] }) => people.length === 0 ? null : (
