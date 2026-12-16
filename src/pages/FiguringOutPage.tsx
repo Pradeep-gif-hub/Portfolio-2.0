@@ -14,6 +14,7 @@ interface FiguredVideo {
   title: string;
   src: string;
   contributors: Contributor[];
+  silent?: boolean;
 }
 
 const videos: FiguredVideo[] = [
@@ -21,6 +22,16 @@ const videos: FiguredVideo[] = [
     id: "mpu6050",
     title: "Application of Kalman Filter in mpu 6050",
     src: "/videos/mpu6050-demo.mp4",
+    contributors: [
+      { name: "Aman Gautam", href: "https://www.linkedin.com/in/aman-gautam15/" },
+      { name: "Pallika Mehta", href: "https://www.linkedin.com/in/pallika-mehta-2895a2358/" },
+    ],
+  },
+  {
+    id: "home-automation-mqtt",
+    title: "Home Automation using MQTT Protocol with help of Relay and C3 Mini",
+    src: "/videos/home-automation-mqtt.mp4",
+    silent: true,
     contributors: [
       { name: "Aman Gautam", href: "https://www.linkedin.com/in/aman-gautam15/" },
       { name: "Pallika Mehta", href: "https://www.linkedin.com/in/pallika-mehta-2895a2358/" },
@@ -100,6 +111,7 @@ export const FiguringOutPage: React.FC = () => {
               </button>
               <h2 className="mt-3 text-base font-medium text-theme-text leading-snug">{video.title}</h2>
               <ContributorLinks people={video.contributors} />
+              {video.silent && <p className="text-xs text-theme-muted mt-1">Silent. No audio.</p>}
             </article>
           ))}
         </div>
@@ -122,6 +134,7 @@ export const FiguringOutPage: React.FC = () => {
                 src={selected.src}
                 controls
                 autoPlay
+                muted={selected.silent}
                 playsInline
                 className="w-full max-h-[85vh] rounded-[12px] bg-black"
               />
@@ -136,6 +149,7 @@ export const FiguringOutPage: React.FC = () => {
               <p className="mt-3 text-sm text-white">{selected.title}</p>
               <div className="mt-1">
                 <ContributorLinks people={selected.contributors} />
+                {selected.silent && <p className="text-xs text-neutral-300 mt-1">Silent. No audio.</p>}
               </div>
             </motion.div>
           </motion.div>
