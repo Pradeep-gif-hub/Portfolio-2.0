@@ -79,6 +79,12 @@ const videos: FiguredVideo[] = [
     src: "/videos/radar-ultrasonic.mp4",
     contributors: [],
   },
+  {
+    id: "merry-christmas-leds",
+    title: "Merry Christmas Celebration with LEDs",
+    src: "/videos/merry-christmas-leds.mp4",
+    contributors: [],
+  },
 ];
 
 const ContributorLinks = ({ people }: { people: Contributor[] }) => people.length === 0 ? null : (
