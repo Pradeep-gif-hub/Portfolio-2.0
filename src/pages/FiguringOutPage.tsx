@@ -67,6 +67,12 @@ const videos: FiguredVideo[] = [
     src: "/videos/smart-dustbin.mp4",
     contributors: [],
   },
+  {
+    id: "smart-gate-rfid",
+    title: "Smart Gate Permission RFID Based Detection System",
+    src: "/videos/smart-gate-rfid.mp4",
+    contributors: [],
+  },
 ];
 
 const ContributorLinks = ({ people }: { people: Contributor[] }) => people.length === 0 ? null : (
