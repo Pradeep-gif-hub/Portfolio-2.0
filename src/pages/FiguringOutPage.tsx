@@ -48,9 +48,15 @@ const videos: FiguredVideo[] = [
       { name: "Sravanthi", href: "https://www.linkedin.com/in/sravanthi-perugula-67554431b/" },
     ],
   },
+  {
+    id: "conveyor-belt",
+    title: "Conveyer Belt, still Proximity to be Added",
+    src: "/videos/conveyor-belt.mp4",
+    contributors: [],
+  },
 ];
 
-const ContributorLinks = ({ people }: { people: Contributor[] }) => (
+const ContributorLinks = ({ people }: { people: Contributor[] }) => people.length === 0 ? null : (
   <p className="text-sm text-theme-muted">
     Contributors{" "}
     {people.map((person, index) => (
