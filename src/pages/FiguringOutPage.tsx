@@ -91,6 +91,12 @@ const videos: FiguredVideo[] = [
     src: "/videos/joystick-servo.mp4",
     contributors: [],
   },
+  {
+    id: "raptor",
+    title: "RAPTOR and RAPTOR R7",
+    src: "/videos/raptor.mp4",
+    contributors: [],
+  },
 ];
 
 const ContributorLinks = ({ people }: { people: Contributor[] }) => people.length === 0 ? null : (
