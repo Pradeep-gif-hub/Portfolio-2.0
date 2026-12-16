@@ -13,6 +13,7 @@
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/node": "^2.3.0",
     "bcryptjs": "^2.4.3",
+    "coding-activity-map": "^0.1.1",
     "dotenv": "^17.2.3",
     "framer-motion": "^11.0.0",
     "jsonwebtoken": "^9.0.2",

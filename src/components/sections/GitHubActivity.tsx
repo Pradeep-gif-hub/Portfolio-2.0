@@ -1,312 +1,258 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { GitBranch } from "lucide-react";
+import { createProxyAdapter } from "coding-activity-map";
 import { SectionWrapper } from "../layout/SectionWrapper";
 import { Card } from "../ui/Card";
 import { siteConfig } from "../../data/siteConfig";
 
-interface ContributionDay {
+const LEETCODE_USERNAME = "pawasthi063";
+
+const adapters = {
+  github: createProxyAdapter("github", "/api/activity/github"),
+  leetcode: createProxyAdapter("leetcode", "/api/activity/leetcode"),
+};
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+const CELL_PITCH_PX = 15;
+const ORANGE = ["", "#F6C48A", "#F09A45", "#E07A1F", "#C45C0A"];
+
+interface DayCell {
   date: string;
-  count: number;
-  level: 0 | 1 | 2 | 3 | 4;
+  github: number;
+  leetcode: number;
 }
 
-const MONTH_NAMES = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-] as const;
+const utcDate = (iso: string) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+};
 
-const CELL_PITCH_PX = 15; // 12px cell + 3px gap
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
-function buildHeatmapColumns(contributions: ContributionDay[]) {
-  if (contributions.length === 0) {
-    return { cells: [] as (ContributionDay | null)[], monthLabels: [] as { weekIndex: number; label: string }[], weekCount: 0 };
+const levelFor = (count: number, max: number) => {
+  if (count <= 0 || max <= 0) return 0;
+  const ratio = count / max;
+  if (ratio > 0.75) return 4;
+  if (ratio > 0.5) return 3;
+  if (ratio > 0.25) return 2;
+  return 1;
+};
+
+const lastYearDays = () => {
+  const today = new Date();
+  const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - 364);
+  start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+  const days: string[] = [];
+  for (let cursor = new Date(start); cursor <= end; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+    days.push(isoDate(cursor));
+  }
+  return days;
+};
+
+function buildHeatmap(days: DayCell[]) {
+  if (days.length === 0) {
+    return { cells: [] as (DayCell | null)[], monthLabels: [] as { weekIndex: number; label: string }[], weekCount: 0 };
   }
 
-  const parseUtcDate = (isoDate: string) => {
-    const [y, m, d] = isoDate.split("-").map(Number);
-    return new Date(Date.UTC(y, m - 1, d));
-  };
+  const firstDayOfWeek = utcDate(days[0].date).getUTCDay();
+  const weeks: (DayCell | null)[][] = [];
+  let currentWeek: (DayCell | null)[] = Array(firstDayOfWeek).fill(null);
 
-  const firstDayOfWeek = parseUtcDate(contributions[0].date).getUTCDay();
-  const weeks: (ContributionDay | null)[][] = [];
-  let currentWeek: (ContributionDay | null)[] = Array(firstDayOfWeek).fill(null);
-
-  for (const item of contributions) {
-    const level = Math.min(4, Math.max(0, Number(item.level) || 0)) as 0 | 1 | 2 | 3 | 4;
-    currentWeek.push({ ...item, level });
+  for (const day of days) {
+    currentWeek.push(day);
     if (currentWeek.length === 7) {
       weeks.push(currentWeek);
       currentWeek = [];
     }
   }
   if (currentWeek.length > 0) {
-    while (currentWeek.length < 7) {
-      currentWeek.push(null);
-    }
+    while (currentWeek.length < 7) currentWeek.push(null);
     weeks.push(currentWeek);
   }
 
   const monthLabels: { weekIndex: number; label: string }[] = [];
   let lastMonth: number | null = null;
   let lastLabelWeek = -10;
-
   weeks.forEach((week, weekIndex) => {
-    const firstNonNull = week.find((d) => d !== null);
-    if (!firstNonNull) return;
-    const month = parseUtcDate(firstNonNull.date).getUTCMonth();
-    const isMonthChange = month !== lastMonth;
-    const hasEnoughRoomBeforeEnd = weekIndex <= weeks.length - 3;
-    if (isMonthChange && (weekIndex === 0 || (weekIndex - lastLabelWeek >= 3 && hasEnoughRoomBeforeEnd))) {
+    const first = week.find((day) => day !== null);
+    if (!first) return;
+    const month = utcDate(first.date).getUTCMonth();
+    if (month !== lastMonth && (weekIndex === 0 || (weekIndex - lastLabelWeek >= 3 && weekIndex <= weeks.length - 3))) {
       monthLabels.push({ weekIndex, label: MONTH_NAMES[month] });
       lastLabelWeek = weekIndex;
     }
     lastMonth = month;
   });
 
-  return {
-    cells: weeks.flat(),
-    monthLabels,
-    weekCount: weeks.length,
-  };
+  return { cells: weeks.flat(), monthLabels, weekCount: weeks.length };
 }
 
+const cellBackground = (day: DayCell, maxGithub: number, maxLeetcode: number) => {
+  const githubLevel = levelFor(day.github, maxGithub);
+  const leetcodeLevel = levelFor(day.leetcode, maxLeetcode);
+  const github = githubLevel ? `var(--gh-cell-${githubLevel}-bg)` : "";
+  const leetcode = leetcodeLevel ? ORANGE[leetcodeLevel] : "";
+  if (github && leetcode) return `linear-gradient(to right, ${github} 50%, ${leetcode} 50%)`;
+  return leetcode || github || undefined;
+};
+
 export const GitHubActivity: React.FC = () => {
-  const [showCalendar, setShowCalendar] = useState(true);
-  const [loading, setLoading] = useState(true);
   const username = siteConfig.githubUsername;
-  const [calendarSrc] = useState(
-    `https://ghchart.rshah.org/10b981/${username}`
-  );
-  const [contributionCount, setContributionCount] = useState<number | null>(null);
-  const [contributions, setContributions] = useState<ContributionDay[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [days, setDays] = useState<DayCell[]>([]);
   const heatmapFrame = useRef<HTMLDivElement>(null);
   const heatmapGrid = useRef<HTMLDivElement>(null);
   const [heatmapFit, setHeatmapFit] = useState({ scale: 1, height: 0 });
 
   useEffect(() => {
-    // Fetch contribution count and daily grid data
-    const fetchContributionCount = async () => {
+    const controller = new AbortController();
+    const load = async () => {
+      setLoading(true);
       try {
-        setLoading(true);
-        const response = await fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`);
-        if (response.ok) {
-          const data = await response.json();
-          const total = data.total?.['last'];
-          if (total) setContributionCount(total);
-          if (Array.isArray(data.contributions)) {
-            setContributions(data.contributions);
-          }
-        }
-      } catch {
-        // Could not fetch contribution count
+        const [github, leetcode] = await Promise.all([
+          adapters.github.fetchActivity(username, controller.signal),
+          adapters.leetcode.fetchActivity(LEETCODE_USERNAME, controller.signal),
+        ]);
+        const githubByDate = new Map(github.map((item) => [item.date, item.count]));
+        const leetcodeByDate = new Map(leetcode.map((item) => [item.date, item.count]));
+        setDays(lastYearDays().map((date) => ({
+          date,
+          github: githubByDate.get(date) ?? 0,
+          leetcode: leetcodeByDate.get(date) ?? 0,
+        })));
+      } catch (error) {
+        if ((error as Error).name !== "AbortError") setDays([]);
       } finally {
         setLoading(false);
       }
     };
-    
-    fetchContributionCount();
+
+    load();
+    return () => controller.abort();
   }, [username]);
 
-  const { cells, monthLabels, weekCount } = useMemo(
-    () => buildHeatmapColumns(contributions),
-    [contributions]
-  );
+  const { cells, monthLabels, weekCount } = useMemo(() => buildHeatmap(days), [days]);
+  const totals = useMemo(() => days.reduce(
+    (sum, day) => ({ github: sum.github + day.github, leetcode: sum.leetcode + day.leetcode }),
+    { github: 0, leetcode: 0 },
+  ), [days]);
+  const maxGithub = Math.max(1, ...days.map((day) => day.github));
+  const maxLeetcode = Math.max(1, ...days.map((day) => day.leetcode));
 
   useEffect(() => {
     const frame = heatmapFrame.current;
     const grid = heatmapGrid.current;
     if (!frame || !grid || cells.length === 0) return;
 
-    const measure = () => {
-      const styles = getComputedStyle(frame);
-      const padX = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
-      const padY = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
-      const available = frame.clientWidth - padX;
+    const fit = () => {
+      const available = frame.clientWidth - 24;
       const needed = grid.scrollWidth;
-      const narrow = window.innerWidth < 768;
-      const scale = narrow && needed > available && available > 0 ? available / needed : 1;
-      setHeatmapFit({ scale, height: grid.offsetHeight * scale + padY });
+      const scale = needed > available && available > 0 ? available / needed : 1;
+      setHeatmapFit({ scale, height: grid.offsetHeight * scale });
     };
-
-    measure();
-    const observer = new ResizeObserver(measure);
+    fit();
+    const observer = new ResizeObserver(fit);
     observer.observe(frame);
-    window.addEventListener("resize", measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [cells.length, weekCount]);
+    return () => observer.disconnect();
+  }, [cells.length]);
 
   return (
     <SectionWrapper id="github-activity">
       {loading ? (
-        <div className="animate-pulse">
-          <div className="mb-12">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-7 h-7 bg-theme-subtle rounded"></div>
-              <div className="h-9 bg-theme-subtle rounded w-80"></div>
-            </div>
-            <div className="h-5 bg-theme-subtle rounded w-64"></div>
+        <div className="py-12">
+          <div className="flex items-start gap-3 mb-3">
+            <div className="w-6 h-6 bg-theme-subtle rounded animate-pulse" />
+            <div className="h-8 bg-theme-subtle rounded w-64 animate-pulse" />
           </div>
+          <div className="h-4 bg-theme-subtle rounded w-48 mb-8 animate-pulse" />
           <div className="surface-card p-6">
-            <div className="bg-theme-subtle border border-theme-border-strong/65 p-4 rounded-lg">
-              <div className="h-32 bg-theme-border/40 rounded"></div>
-            </div>
-            <div className="mt-4 flex justify-between">
-              <div className="h-5 bg-theme-subtle rounded w-48"></div>
-              <div className="h-5 bg-theme-subtle rounded w-32"></div>
-            </div>
+            <div className="h-32 bg-theme-subtle rounded animate-pulse" />
           </div>
         </div>
       ) : (
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.25 }}
-        className="mb-12"
-      >
-        <div className="flex items-start gap-3 mb-3">
-          <GitBranch className="text-theme-accent shrink-0" size={24} />
-          <h2 className="heading-2 min-w-0">Recent GitHub Activity</h2>
-        </div>
-        <p className="text-theme-muted text-base">
-          My latest contributions and commits
-        </p>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.25 }}
+          className="mb-12"
+        >
+          <div className="flex items-start gap-3 mb-3">
+            <GitBranch className="text-theme-accent shrink-0" size={24} />
+            <h2 className="heading-2 min-w-0">Recent activity</h2>
+          </div>
+          <p className="text-theme-muted text-base">
+            GitHub contributions and LeetCode submissions, on the same days
+          </p>
 
-        {/* Contributions calendar */}
-        {showCalendar && (
           <Card className="mt-8 p-4 sm:p-6 overflow-hidden">
-            <a 
-              href={`https://github.com/${username}`} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="block"
+            <div
+              ref={heatmapFrame}
+              className={`bg-theme-subtle border border-theme-border-strong/65 p-3 sm:p-4 rounded-lg ${heatmapFit.scale < 1 ? "overflow-hidden" : "overflow-x-auto"}`}
+              style={heatmapFit.scale < 1 ? { height: heatmapFit.height } : undefined}
             >
-              <div className="flex flex-col">
-                {/* Calendar Image - Scrollable on mobile */}
+              {cells.length > 0 && (
                 <div
-                  ref={heatmapFrame}
-                  className={`bg-theme-subtle border border-theme-border-strong/65 p-3 sm:p-4 rounded-lg scrollbar-thin ${heatmapFit.scale < 1 ? "overflow-hidden" : "overflow-x-auto"}`}
-                  style={heatmapFit.scale < 1 ? { height: heatmapFit.height } : undefined}
+                  ref={heatmapGrid}
+                  className="gh-heatmap-grid"
+                  role="img"
+                  aria-label="GitHub and LeetCode activity heatmap"
+                  style={heatmapFit.scale < 1 ? { transform: `scale(${heatmapFit.scale})`, transformOrigin: "top left", width: "max-content" } : undefined}
                 >
-                  <style>{`
-                    .scrollbar-thin::-webkit-scrollbar {
-                      height: 6px;
-                    }
-                    .scrollbar-thin::-webkit-scrollbar-track {
-                      background: transparent;
-                    }
-                    .scrollbar-thin::-webkit-scrollbar-thumb {
-                      background: var(--border);
-                      border-radius: 4px;
-                    }
-                    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-                      background: var(--text-muted);
-                    }
-                  `}</style>
-                  {cells.length > 0 ? (
-                    <div
-                      ref={heatmapGrid}
-                      className="gh-heatmap-grid"
-                      role="img"
-                      aria-label={`${username} GitHub contributions heatmap`}
-                      style={heatmapFit.scale < 1 ? { transform: `scale(${heatmapFit.scale})`, transformOrigin: "top left", width: "max-content" } : undefined}
-                    >
-                      <div className="gh-weekdays" aria-hidden="true">
-                        <span></span>
-                        <span>Mon</span>
-                        <span></span>
-                        <span>Wed</span>
-                        <span></span>
-                        <span>Fri</span>
-                        <span></span>
-                      </div>
-                      <div>
-                        <div
-                          className="gh-months-row"
-                          style={{ width: `${Math.max(0, weekCount * CELL_PITCH_PX - 3)}px` }}
-                          aria-hidden="true"
-                        >
-                          {monthLabels.map((m) => (
-                            <span
-                              key={`${m.label}-${m.weekIndex}`}
-                              className="gh-month-label"
-                              style={{ left: `${m.weekIndex * CELL_PITCH_PX}px` }}
-                            >
-                              {m.label}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="gh-weeks-grid">
-                          {cells.map((day, index) =>
-                            day ? (
-                              <div
-                                key={day.date}
-                                className={`gh-cell gh-cell-interactive gh-level-${day.level}`}
-                                title={`${day.count} ${day.count === 1 ? "contribution" : "contributions"} on ${day.date}`}
-                                aria-label={`${day.count} ${day.count === 1 ? "contribution" : "contributions"} on ${day.date}`}
-                              />
-                            ) : (
-                              <div key={`spacer-${index}`} className="gh-cell-spacer" aria-hidden="true" />
-                            )
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <img
-                      src={calendarSrc}
-                      alt={`${username} GitHub contributions`}
-                      className="github-chart-img rounded min-w-[700px] md:w-full md:min-w-0"
-                      style={{ 
-                        imageRendering: 'crisp-edges'
-                      }}
-                      onError={() => {
-                        setShowCalendar(false);
-                      }}
-                    />
-                  )}
-                </div>
-                
-                {/* Bottom section: Contribution count + Legend */}
-                <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
-                  {/* Left: Contribution count */}
-                  <div className="flex items-center gap-2 text-theme-muted">
-                    {contributionCount !== null ? (
-                      <>
-                        <span className="text-base font-semibold text-theme-text">
-                          {contributionCount.toLocaleString()}
-                        </span>
-                        <span>contributions in the last year</span>
-                      </>
-                    ) : (
-                      <span>View full contribution history on GitHub</span>
-                    )}
+                  <div className="gh-weekdays" aria-hidden="true">
+                    <span />
+                    <span>Mon</span>
+                    <span />
+                    <span>Wed</span>
+                    <span />
+                    <span>Fri</span>
+                    <span />
                   </div>
-                  
-                  {/* Right: Less to More legend */}
-                  <div className="flex items-center gap-2 text-theme-muted">
-                    <span>Less</span>
-                    <div className="flex items-center gap-[3px]">
-                      {[0, 1, 2, 3, 4].map((level) => (
-                        <div
-                          key={level}
-                          className={`gh-cell gh-level-${level}`}
-                          aria-hidden="true"
-                        />
+                  <div>
+                    <div className="gh-months-row" style={{ width: `${Math.max(0, weekCount * CELL_PITCH_PX - 3)}px` }} aria-hidden="true">
+                      {monthLabels.map((month) => (
+                        <span key={`${month.label}-${month.weekIndex}`} className="gh-month-label" style={{ left: `${month.weekIndex * CELL_PITCH_PX}px` }}>
+                          {month.label}
+                        </span>
                       ))}
                     </div>
-                    <span>More</span>
+                    <div className="gh-weeks-grid">
+                      {cells.map((day, index) => day ? (
+                        <div
+                          key={day.date}
+                          className="gh-cell gh-cell-interactive gh-level-0"
+                          style={{ background: cellBackground(day, maxGithub, maxLeetcode) }}
+                          title={`${day.date}: ${day.github} contribution${day.github === 1 ? "" : "s"}, ${day.leetcode} submission${day.leetcode === 1 ? "" : "s"}`}
+                          aria-label={`${day.date}: ${day.github} GitHub contributions, ${day.leetcode} LeetCode submissions`}
+                        />
+                      ) : (
+                        <div key={`spacer-${index}`} className="gh-cell-spacer" aria-hidden="true" />
+                      ))}
+                    </div>
                   </div>
                 </div>
+              )}
+            </div>
+
+            <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-theme-muted">
+                <span><span className="font-semibold text-theme-text">{totals.github.toLocaleString()}</span> contributions</span>
+                <span><span className="font-semibold text-[#E07A1F]">{totals.leetcode.toLocaleString()}</span> submissions</span>
               </div>
-            </a>
+              <div className="flex items-center gap-3 text-theme-muted">
+                <span className="inline-flex items-center gap-1.5"><i className="gh-cell gh-level-3" aria-hidden="true" /> GitHub</span>
+                <span className="inline-flex items-center gap-1.5"><i className="gh-cell" style={{ background: ORANGE[3] }} aria-hidden="true" /> LeetCode</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <i className="gh-cell" style={{ background: "linear-gradient(to right, var(--gh-cell-3-bg) 50%, #E07A1F 50%)" }} aria-hidden="true" />
+                  Both
+                </span>
+              </div>
+            </div>
           </Card>
-        )}
-      </motion.div>
+        </motion.div>
       )}
     </SectionWrapper>
   );
