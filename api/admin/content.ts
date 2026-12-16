@@ -8,6 +8,7 @@ import Project from '../../lib/models/Project.js';
 import Settings from '../../lib/models/Settings.js';
 import Tool from '../../lib/models/Tool.js';
 import Place from '../../lib/models/Place.js';
+import FigureVideo from '../../lib/models/FigureVideo.js';
 import { verifyAuth } from '../../lib/auth.js';
 import { rewriteMedia } from '../../lib/media.js';
 
@@ -48,6 +49,8 @@ async function handler(req: VercelRequest, res: VercelResponse) {
       return handleTools(req, res);
     case 'places':
       return handlePlaces(req, res);
+    case 'figuring':
+      return handleFiguring(req, res);
     default:
       return res.status(400).json({ error: 'Invalid type parameter' });
   }
@@ -310,6 +313,75 @@ async function handlePlaces(req: VercelRequest, res: VercelResponse) {
     if (id && /^[0-9a-fA-F]{24}$/.test(String(id))) {
       await Place.findByIdAndDelete(id);
     }
+    return res.status(200).json({ success: true });
+  }
+
+  return res.status(405).json({ error: 'Method not allowed' });
+}
+
+const cleanContributors = (value: unknown) => {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((person: { name?: string; href?: string }) => {
+      const name = String(person?.name || '').trim();
+      const href = String(person?.href || '').trim();
+      if (!name || !/^https?:\/\//i.test(href)) return null;
+      return { name, href };
+    })
+    .filter((person): person is { name: string; href: string } => Boolean(person));
+};
+
+const cleanVideoSrc = (value: unknown) => {
+  const src = String(value || '').trim();
+  if (/^\/api\/media\?id=[0-9a-f]{16}$/.test(src)) return src;
+  if (/^\/videos\/[a-zA-Z0-9._-]+\.mp4$/.test(src)) return src;
+  if (/^https:\/\/\S+$/.test(src)) return src;
+  return '';
+};
+
+async function handleFiguring(req: VercelRequest, res: VercelResponse) {
+  if (req.method === 'GET') {
+    const videos = await FigureVideo.find({}).sort({ order: 1, createdAt: -1 });
+    return res.status(200).json({ success: true, data: withMedia(videos) });
+  }
+
+  if (req.method === 'POST') {
+    const title = String(req.body?.title || '').trim();
+    const src = cleanVideoSrc(req.body?.src);
+    if (!title || !src) {
+      return res.status(400).json({ error: 'A title and a video are required' });
+    }
+    const last = await FigureVideo.findOne({}).sort({ order: -1 });
+    const video = await FigureVideo.create({
+      title,
+      src,
+      silent: Boolean(req.body?.silent),
+      contributors: cleanContributors(req.body?.contributors),
+      order: (last?.order || 0) + 1,
+    });
+    return res.status(201).json({ success: true, data: video });
+  }
+
+  if (req.method === 'PUT') {
+    const { id, ...updates } = req.body || {};
+    const next: Record<string, unknown> = {};
+    if (updates.title !== undefined) next.title = String(updates.title).trim();
+    if (updates.src !== undefined) {
+      const src = cleanVideoSrc(updates.src);
+      if (!src) return res.status(400).json({ error: 'That video link is not allowed' });
+      next.src = src;
+    }
+    if (updates.silent !== undefined) next.silent = Boolean(updates.silent);
+    if (updates.contributors !== undefined) next.contributors = cleanContributors(updates.contributors);
+    const video = await FigureVideo.findByIdAndUpdate(id, next, { new: true });
+    if (!video) return res.status(404).json({ error: 'Video not found' });
+    return res.status(200).json({ success: true, data: withMedia(video) });
+  }
+
+  if (req.method === 'DELETE') {
+    const { id } = req.query;
+    const video = await FigureVideo.findByIdAndDelete(id);
+    if (!video) return res.status(404).json({ error: 'Video not found' });
     return res.status(200).json({ success: true });
   }
 

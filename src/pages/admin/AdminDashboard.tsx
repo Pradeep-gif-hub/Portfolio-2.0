@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { FolderKanban, FileText, Briefcase, Award, TrendingUp, Wrench, Settings, Image, MapPin } from 'lucide-react';
+import { FolderKanban, FileText, Briefcase, Award, TrendingUp, Wrench, Settings, Image, MapPin, Clapperboard } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { ProtectedRoute } from '../../components/admin/ProtectedRoute';
@@ -13,6 +13,7 @@ interface Stats {
   tools: number;
   gallery: number;
   places: number;
+  figuring: number;
   lastUpdated: string;
 }
 
@@ -44,6 +45,7 @@ export const AdminDashboard = () => {
     tools: 0,
     gallery: 0,
     places: 0,
+    figuring: 0,
     lastUpdated: new Date().toLocaleDateString(),
   });
   const [loading, setLoading] = useState(true);
@@ -58,7 +60,7 @@ export const AdminDashboard = () => {
       const token = sessionStorage.getItem('admin_token');
       const headers = { 'Authorization': `Bearer ${token}` };
 
-      const [projects, blogs, experience, certifications, tools, gallery, places] = await Promise.all([
+      const [projects, blogs, experience, certifications, tools, gallery, places, figuring] = await Promise.all([
         fetch('/api/admin/content?type=projects', { headers }).then(r => r.json()).catch(() => ({ data: [] })),
         fetch('/api/admin/content?type=blogs', { headers }).then(r => r.json()).catch(() => ({ data: [] })),
         fetch('/api/admin/content?type=experience', { headers }).then(r => r.json()).catch(() => ({ data: [] })),
@@ -66,6 +68,7 @@ export const AdminDashboard = () => {
         fetch('/api/admin/content?type=tools', { headers }).then(r => r.json()).catch(() => ({ data: [] })),
         fetch('/api/admin/content?type=gallery', { headers }).then(r => r.json()).catch(() => ({ data: [] })),
         fetch('/api/admin/content?type=places', { headers }).then(r => r.json()).catch(() => ({ data: [] })),
+        fetch('/api/admin/content?type=figuring', { headers }).then(r => r.json()).catch(() => ({ data: [] })),
       ]);
 
       setStats({
@@ -76,6 +79,7 @@ export const AdminDashboard = () => {
         tools: Array.isArray(tools) ? tools.length : tools.data?.length || 0,
         gallery: Array.isArray(gallery) ? gallery.length : gallery.data?.length || 0,
         places: Array.isArray(places) ? places.length : places.data?.length || 0,
+        figuring: Array.isArray(figuring) ? figuring.length : figuring.data?.length || 0,
         lastUpdated: new Date().toLocaleDateString(),
       });
     } catch (error) {
@@ -158,12 +162,18 @@ export const AdminDashboard = () => {
                   value={stats.gallery}
                   link="/admin/gallery"
                 />
+                <StatCard
+                  icon={Clapperboard}
+                  label="Figuring out"
+                  value={stats.figuring}
+                  link="/admin/figuring-out"
+                />
               </div>
 
               {/* Quick Actions */}
               <div className="surface-card p-6">
                 <h2 className="heading-3 mb-4">Quick Actions</h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
                   <Link
                     to="/admin/projects"
                     className="p-4 bg-theme-subtle border border-theme-border rounded-lg hover:border-theme-muted transition-colors text-center"
@@ -198,6 +208,13 @@ export const AdminDashboard = () => {
                   >
                     <Award className="mx-auto mb-2 text-theme-accent" size={22} />
                     <span className="text-xs font-medium text-theme-text">Add Certificate</span>
+                  </Link>
+                  <Link
+                    to="/admin/figuring-out"
+                    className="p-4 bg-theme-subtle border border-theme-border rounded-lg hover:border-theme-muted transition-colors text-center"
+                  >
+                    <Clapperboard className="mx-auto mb-2 text-theme-accent" size={22} />
+                    <span className="text-xs font-medium text-theme-text">Figuring out</span>
                   </Link>
                   <Link
                     to="/admin/tools"

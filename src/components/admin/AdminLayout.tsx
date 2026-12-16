@@ -15,6 +15,7 @@ import {
   Image,
   Compass,
   MapPin,
+  Clapperboard,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -31,6 +32,7 @@ const menuItems = [
   { path: '/admin/places', label: 'Places', icon: MapPin },
   { path: '/admin/exploring', label: 'Exploring', icon: Compass },
   { path: '/admin/gallery', label: 'Gallery', icon: Image },
+  { path: '/admin/figuring-out', label: 'Figuring out', icon: Clapperboard },
   { path: '/admin/tools', label: 'Tools', icon: Wrench },
   { path: '/admin/settings', label: 'Settings', icon: Settings },
 ];

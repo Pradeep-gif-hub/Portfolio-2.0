@@ -19,13 +19,18 @@ const uploadImage = async (req: VercelRequest, res: VercelResponse) => {
   const body = (req.body || {}) as { filename?: string; contentType?: string; dataBase64?: string };
   const contentType = body.contentType || "";
   const payload = String(body.dataBase64 || "").replace(/^data:[^;]+;base64,/, "");
-  if (!contentType.startsWith("image/") || !payload) {
-    return res.status(400).json({ error: "Choose an image file" });
+  const isImage = contentType.startsWith("image/");
+  const isVideo = contentType.startsWith("video/");
+  if ((!isImage && !isVideo) || !payload) {
+    return res.status(400).json({ error: "Choose an image or video file" });
   }
 
   const bytes = Buffer.from(payload, "base64");
-  if (bytes.length < 32 || bytes.length > 4_000_000) {
-    return res.status(400).json({ error: "Image must be under 4 MB" });
+  const maxBytes = isVideo ? 2_500_000 : 4_000_000;
+  if (bytes.length < 32 || bytes.length > maxBytes) {
+    return res.status(400).json({
+      error: isVideo ? "Video must be under 2.5 MB" : "Image must be under 4 MB",
+    });
   }
 
   const id = mediaId(payload);

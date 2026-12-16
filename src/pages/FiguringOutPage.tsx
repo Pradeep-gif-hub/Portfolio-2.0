@@ -125,8 +125,19 @@ const ContributorLinks = ({ people }: { people: Contributor[] }) => people.lengt
 );
 
 export const FiguringOutPage: React.FC = () => {
+  const [added, setAdded] = useState<FiguredVideo[]>([]);
+  const catalog = [...videos, ...added];
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const selected = selectedIndex === null ? null : videos[selectedIndex];
+  const selected = selectedIndex === null ? null : catalog[selectedIndex];
+
+  useEffect(() => {
+    fetch("/api/figuring-out")
+      .then((response) => response.json())
+      .then((data) => {
+        if (Array.isArray(data?.videos)) setAdded(data.videos);
+      })
+      .catch(() => setAdded([]));
+  }, []);
   const playing = selected?.src ? selected : null;
 
   useEffect(() => {
@@ -156,7 +167,7 @@ export const FiguringOutPage: React.FC = () => {
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {videos.map((video, index) => (
+          {catalog.map((video, index) => (
             <article key={video.id}>
               {video.src ? (
                 <button
