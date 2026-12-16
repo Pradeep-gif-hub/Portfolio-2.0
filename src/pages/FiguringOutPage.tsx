@@ -41,7 +41,6 @@ const videos: FiguredVideo[] = [
     id: "colorimetry",
     title: "Absorption of Solution using Colorometery",
     src: "/videos/colorimetry.mp4",
-    silent: true,
     contributors: [
       { name: "Pallika", href: "https://www.linkedin.com/in/pallika-mehta-2895a2358/" },
       { name: "Prabhnoor", href: "https://www.linkedin.com/in/prabhnoor-kaur-0bb9b3327/" },
