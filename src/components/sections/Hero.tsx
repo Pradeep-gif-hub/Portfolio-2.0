@@ -1,29 +1,61 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Github, Linkedin } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../ui/Button";
 import { SectionWrapper } from "../layout/SectionWrapper";
+import nitjMark from "../../assets/marks/nitj.png";
+import ioclMark from "../../assets/marks/iocl.png";
+import medtechMark from "../../assets/marks/medtech.png";
+import cretogeeMark from "../../assets/marks/cretogee.png";
+import instruplexityMark from "../../assets/marks/instruplexity.png";
 
-const NAME_LINKS = [
+type Mark = "github" | "linkedin";
+
+const NAME_LINKS: { label: string; href: string; logo?: string; mark?: Mark }[] = [
   { label: "Foremarke Hall, Derbyshire, England", href: "/innings?open=England" },
-  { label: "IOCL Mathura Refinery", href: "/experience/696b29a7cd9fedbb1a50c851" },
-  { label: "NIT Jalandhar", href: "/journey" },
-  { label: "Instruplexity", href: "https://instrumentation.awasthi.tech/" },
-  { label: "Cretogee", href: "https://cretogee.vercel.app/" },
-  { label: "MedTech", href: "https://medtech.awasthi.tech/" },
+  { label: "IOCL Mathura Refinery", href: "/experience/696b29a7cd9fedbb1a50c851", logo: ioclMark },
+  { label: "NIT Jalandhar", href: "/journey", logo: nitjMark },
+  { label: "Instruplexity", href: "https://instrumentation.awasthi.tech/", logo: instruplexityMark },
+  { label: "Cretogee", href: "https://cretogee.vercel.app/", logo: cretogeeMark },
+  { label: "MedTech", href: "https://medtech.awasthi.tech/", logo: medtechMark },
+  { label: "GitHub", href: "https://github.com/Pradeep-gif-hub", mark: "github" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/pradeep-kumar-awasthi-9313a2280/", mark: "linkedin" },
 ];
 
-const linkClass =
-  "text-theme-accent font-medium underline decoration-theme-accent/40 underline-offset-[3px] hover:decoration-theme-accent";
+const pillClass =
+  "inline-flex items-center gap-1 align-middle mx-0.5 rounded-md border border-theme-border bg-theme-subtle px-1.5 py-0.5 text-[0.92em] font-medium leading-none text-theme-text no-underline hover:border-theme-accent transition-colors";
 
-const TextLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
+const MarkIcon = ({ mark, logo }: { mark?: Mark; logo?: string }) => {
+  if (mark === "github") return <Github size={14} className="shrink-0" aria-hidden="true" />;
+  if (mark === "linkedin") return <Linkedin size={14} className="shrink-0" aria-hidden="true" />;
+  if (!logo) return null;
+  return <img src={logo} alt="" className="h-4 w-auto max-w-8 shrink-0 object-contain" />;
+};
+
+const TextLink = ({
+  href,
+  children,
+  logo,
+  mark,
+}: {
+  href: string;
+  children: React.ReactNode;
+  logo?: string;
+  mark?: Mark;
+}) => {
+  const body = (
+    <>
+      <MarkIcon mark={mark} logo={logo} />
+      <span>{children}</span>
+    </>
+  );
   if (href.startsWith("/")) {
-    return <Link to={href} className={linkClass}>{children}</Link>;
+    return <Link to={href} className={pillClass}>{body}</Link>;
   }
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-      {children}
+    <a href={href} target="_blank" rel="noopener noreferrer" className={pillClass}>
+      {body}
     </a>
   );
 };
@@ -49,7 +81,7 @@ const linkKnownNames = (source: string, keyBase: number) => {
     }
     if (earliest > 0) nodes.push(rest.slice(0, earliest));
     nodes.push(
-      <TextLink key={key} href={found.href}>
+      <TextLink key={key} href={found.href} logo={found.logo} mark={found.mark}>
         {rest.slice(earliest, earliest + found.label.length)}
       </TextLink>,
     );
@@ -69,7 +101,12 @@ const renderRichText = (value: string) => {
     const index = match.index ?? 0;
     if (index > last) nodes.push(text.slice(last, index));
     if (match[1] && match[2]) {
-      nodes.push(<TextLink key={key} href={match[2]}>{match[1]}</TextLink>);
+      const known = NAME_LINKS.find((item) => item.label.toLowerCase() === match[1].toLowerCase());
+      nodes.push(
+        <TextLink key={key} href={match[2]} logo={known?.logo} mark={known?.mark}>
+          {match[1]}
+        </TextLink>,
+      );
       key += 1;
     } else if (match[3]) {
       nodes.push(...linkKnownNames(match[3], key));
@@ -170,13 +207,9 @@ export const Hero: React.FC = () => {
           animate="visible"
           className="w-full relative z-10"
         >
-          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 rounded-[16px] border border-theme-border bg-theme-surface/80 p-4 sm:p-5 shadow-card">
-            {/* Image Section - Left Side */}
-            <motion.div
-              variants={item}
-              className="flex-shrink-0"
-            >
-              <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-xl overflow-hidden border border-theme-border-strong bg-theme-subtle">
+          <div className="max-w-2xl">
+            <motion.div variants={item} className="mb-4">
+              <div className="w-16 h-16 rounded-xl overflow-hidden border border-theme-border-strong bg-theme-subtle">
                 <img
                   src={settings.profileImage || '/profile.jpg'}
                   alt={settings.fullName}
@@ -193,8 +226,7 @@ export const Hero: React.FC = () => {
               </div>
             </motion.div>
 
-            {/* Text Content - Right Side */}
-            <div className="flex-1 text-center sm:text-left">
+            <div>
               <motion.div variants={item}>
                 <p className="text-theme-accent text-sm font-medium mb-1">
                   Welcome to my digital space
@@ -216,14 +248,14 @@ export const Hero: React.FC = () => {
               </motion.h1>
 
               {settings.tagline && (
-                <motion.p variants={item} className="text-sm sm:text-[15px] text-theme-text mb-4 leading-6 max-w-2xl">
+                <motion.p variants={item} className="text-sm sm:text-[15px] text-theme-text mb-4 leading-7 max-w-2xl">
                   {renderRichText(settings.tagline)}
                 </motion.p>
               )}
 
               <motion.div
                 variants={item}
-                className="flex flex-col sm:flex-row gap-3 justify-center sm:justify-start items-stretch sm:items-center w-full max-w-xs mx-auto sm:mx-0 sm:max-w-none"
+                className="flex flex-wrap gap-2 items-center"
               >
                 <Button
                   variant="primary"

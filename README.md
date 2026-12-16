@@ -71,3 +71,7 @@ Optional seed scripts, if the database should start with sample records: `add-de
 ## Deploy
 
 The site is deployed on Vercel from this repo. Set the same variables in the Vercel project. `vercel.json` sends `/api/*` to the serverless functions and every other path to `index.html`.
+
+## Credit
+
+[Chahat Kesharwani](https://www.chahatkesh.me/) — I have always loved his interface, and it has been an inspiration for this site. The logo links in the introduction come from that idea, and the credit for them is his.
