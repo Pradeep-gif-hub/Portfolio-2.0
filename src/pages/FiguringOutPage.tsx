@@ -12,7 +12,7 @@ interface Contributor {
 interface FiguredVideo {
   id: string;
   title: string;
-  src: string;
+  src?: string;
   contributors: Contributor[];
   silent?: boolean;
 }
@@ -37,6 +37,16 @@ const videos: FiguredVideo[] = [
       { name: "Pallika Mehta", href: "https://www.linkedin.com/in/pallika-mehta-2895a2358/" },
     ],
   },
+  {
+    id: "colorimetry",
+    title: "Absorption of Solution using Colorometery",
+    contributors: [
+      { name: "Pallika", href: "https://www.linkedin.com/in/pallika-mehta-2895a2358/" },
+      { name: "Prabhnoor", href: "https://www.linkedin.com/in/prabhnoor-kaur-0bb9b3327/" },
+      { name: "Natasha", href: "https://www.linkedin.com/in/natasha-a06653370/" },
+      { name: "Sravanthi", href: "https://www.linkedin.com/in/sravanthi-perugula-67554431b/" },
+    ],
+  },
 ];
 
 const ContributorLinks = ({ people }: { people: Contributor[] }) => (
@@ -44,7 +54,7 @@ const ContributorLinks = ({ people }: { people: Contributor[] }) => (
     Contributors{" "}
     {people.map((person, index) => (
       <React.Fragment key={person.href}>
-        {index > 0 && " and "}
+        {index > 0 && (index === people.length - 1 ? " and " : ", ")}
         <a
           href={person.href}
           target="_blank"
@@ -61,6 +71,7 @@ const ContributorLinks = ({ people }: { people: Contributor[] }) => (
 export const FiguringOutPage: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const selected = selectedIndex === null ? null : videos[selectedIndex];
+  const playing = selected?.src ? selected : null;
 
   useEffect(() => {
     if (selectedIndex === null) return;
@@ -91,31 +102,44 @@ export const FiguringOutPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {videos.map((video, index) => (
             <article key={video.id}>
-              <button
-                type="button"
-                onClick={() => setSelectedIndex(index)}
-                className="aspect-video surface-card card-hover card-accent-hover group relative overflow-hidden text-left w-full"
-              >
-                <video
-                  src={`${video.src}#t=0.1`}
-                  muted
-                  playsInline
-                  preload="metadata"
-                  className="w-full h-full object-cover"
-                />
-                <span className="absolute inset-0 flex items-center justify-center">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-theme-surface/90 border border-theme-border text-theme-text">
-                    <Play size={18} className="ml-0.5" />
+              {video.src ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedIndex(index)}
+                  className="aspect-video surface-card card-hover card-accent-hover group relative overflow-hidden text-left w-full"
+                >
+                  <video
+                    src={`${video.src}#t=0.1`}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-theme-surface/90 border border-theme-border text-theme-text">
+                      <Play size={18} className="ml-0.5" />
+                    </span>
                   </span>
-                </span>
-              </button>
-              <h2 className="mt-3 text-base font-medium text-theme-text leading-snug">{video.title}</h2>
-              <ContributorLinks people={video.contributors} />
+                </button>
+              ) : null}
+              {video.src ? (
+                <>
+                  <h2 className="mt-3 text-base font-medium text-theme-text leading-snug">{video.title}</h2>
+                  <ContributorLinks people={video.contributors} />
+                </>
+              ) : (
+                <div className="surface-card p-5 h-full">
+                  <h2 className="text-base font-medium text-theme-text leading-snug">{video.title}</h2>
+                  <div className="mt-2">
+                    <ContributorLinks people={video.contributors} />
+                  </div>
+                </div>
+              )}
             </article>
           ))}
         </div>
 
-        {selected && (
+        {playing && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -129,11 +153,11 @@ export const FiguringOutPage: React.FC = () => {
               onClick={(event) => event.stopPropagation()}
             >
               <video
-                key={selected.id}
-                src={selected.src}
+                key={playing.id}
+                src={playing.src}
                 controls
                 autoPlay
-                muted={selected.silent}
+                muted={playing.silent}
                 playsInline
                 className="w-full max-h-[85vh] rounded-[12px] bg-black"
               />
@@ -145,9 +169,9 @@ export const FiguringOutPage: React.FC = () => {
               >
                 <X size={20} />
               </button>
-              <p className="mt-3 text-sm text-white">{selected.title}</p>
+              <p className="mt-3 text-sm text-white">{playing.title}</p>
               <div className="mt-1">
-                <ContributorLinks people={selected.contributors} />
+                <ContributorLinks people={playing.contributors} />
               </div>
             </motion.div>
           </motion.div>
