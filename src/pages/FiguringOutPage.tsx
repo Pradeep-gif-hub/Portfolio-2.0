@@ -61,6 +61,12 @@ const videos: FiguredVideo[] = [
     silent: true,
     contributors: [],
   },
+  {
+    id: "smart-dustbin",
+    title: "Smart Dustbin Detection Using R-pi5 and Rpi Cam",
+    src: "/videos/smart-dustbin.mp4",
+    contributors: [],
+  },
 ];
 
 const ContributorLinks = ({ people }: { people: Contributor[] }) => people.length === 0 ? null : (
