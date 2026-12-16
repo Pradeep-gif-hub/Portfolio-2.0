@@ -111,7 +111,6 @@ export const FiguringOutPage: React.FC = () => {
               </button>
               <h2 className="mt-3 text-base font-medium text-theme-text leading-snug">{video.title}</h2>
               <ContributorLinks people={video.contributors} />
-              {video.silent && <p className="text-xs text-theme-muted mt-1">Silent. No audio.</p>}
             </article>
           ))}
         </div>
@@ -149,7 +148,6 @@ export const FiguringOutPage: React.FC = () => {
               <p className="mt-3 text-sm text-white">{selected.title}</p>
               <div className="mt-1">
                 <ContributorLinks people={selected.contributors} />
-                {selected.silent && <p className="text-xs text-neutral-300 mt-1">Silent. No audio.</p>}
               </div>
             </motion.div>
           </motion.div>
