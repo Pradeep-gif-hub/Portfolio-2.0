@@ -4,21 +4,48 @@ import { Play, X } from "lucide-react";
 import { Breadcrumb } from "../components/ui/Breadcrumb";
 import { SectionWrapper } from "../components/layout/SectionWrapper";
 
+interface Contributor {
+  name: string;
+  href: string;
+}
+
 interface FiguredVideo {
   id: string;
   title: string;
-  description: string;
   src: string;
+  contributors: Contributor[];
 }
 
 const videos: FiguredVideo[] = [
   {
     id: "mpu6050",
-    title: "Application of Kalman Filter in MPU 6050 Sensor",
-    description: "",
+    title: "Application of Kalman Filter in mpu 6050",
     src: "/videos/mpu6050-demo.mp4",
+    contributors: [
+      { name: "Aman Gautam", href: "https://www.linkedin.com/in/aman-gautam15/" },
+      { name: "Pallika Mehta", href: "https://www.linkedin.com/in/pallika-mehta-2895a2358/" },
+    ],
   },
 ];
+
+const ContributorLinks = ({ people }: { people: Contributor[] }) => (
+  <p className="text-sm text-theme-muted">
+    Contributors{" "}
+    {people.map((person, index) => (
+      <React.Fragment key={person.href}>
+        {index > 0 && " and "}
+        <a
+          href={person.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-theme-accent underline decoration-theme-accent/40 underline-offset-2 hover:decoration-theme-accent"
+        >
+          {person.name}
+        </a>
+      </React.Fragment>
+    ))}
+  </p>
+);
 
 export const FiguringOutPage: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -52,34 +79,28 @@ export const FiguringOutPage: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {videos.map((video, index) => (
-            <button
-              key={video.id}
-              type="button"
-              onClick={() => setSelectedIndex(index)}
-              className="aspect-video surface-card card-hover card-accent-hover group relative overflow-hidden text-left"
-            >
-              <video
-                src={`${video.src}#t=0.1`}
-                muted
-                playsInline
-                preload="metadata"
-                className="w-full h-full object-cover"
-              />
-              <span className="absolute inset-0 flex items-center justify-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-theme-surface/90 border border-theme-border text-theme-text">
-                  <Play size={18} className="ml-0.5" />
-                </span>
-              </span>
-              <span
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4"
-                style={{ background: "linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent)" }}
+            <article key={video.id}>
+              <button
+                type="button"
+                onClick={() => setSelectedIndex(index)}
+                className="aspect-video surface-card card-hover card-accent-hover group relative overflow-hidden text-left w-full"
               >
-                <span>
-                  <span className="block text-white font-medium text-sm">{video.title}</span>
-                  {video.description && <span className="block text-neutral-300 text-xs">{video.description}</span>}
+                <video
+                  src={`${video.src}#t=0.1`}
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="w-full h-full object-cover"
+                />
+                <span className="absolute inset-0 flex items-center justify-center">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-theme-surface/90 border border-theme-border text-theme-text">
+                    <Play size={18} className="ml-0.5" />
+                  </span>
                 </span>
-              </span>
-            </button>
+              </button>
+              <h2 className="mt-3 text-base font-medium text-theme-text leading-snug">{video.title}</h2>
+              <ContributorLinks people={video.contributors} />
+            </article>
           ))}
         </div>
 
@@ -113,6 +134,9 @@ export const FiguringOutPage: React.FC = () => {
                 <X size={20} />
               </button>
               <p className="mt-3 text-sm text-white">{selected.title}</p>
+              <div className="mt-1">
+                <ContributorLinks people={selected.contributors} />
+              </div>
             </motion.div>
           </motion.div>
         )}
