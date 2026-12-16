@@ -9,8 +9,8 @@ const NAME_LINKS = [
   { label: "Foremarke Hall, Derbyshire, England", href: "/innings?open=England" },
   { label: "IOCL Mathura Refinery", href: "/experience/696b29a7cd9fedbb1a50c851" },
   { label: "NIT Jalandhar", href: "/journey" },
-  { label: "Campus Kart", href: "https://github.com/Pradeep-gif-hub/Campus-Market-Place" },
-  { label: "INSTRUMENTA", href: "https://instrumentation.awasthi.tech/" },
+  { label: "Instruplexity", href: "https://instrumentation.awasthi.tech/" },
+  { label: "Cretogee", href: "https://cretogee.vercel.app/" },
   { label: "MedTech", href: "https://medtech.awasthi.tech/" },
 ];
 
@@ -60,7 +60,7 @@ const linkKnownNames = (source: string, keyBase: number) => {
 };
 
 const renderRichText = (value: string) => {
-  const text = value.replace(/[ \t]{2,}/g, " ").trim();
+  const text = value.replace(/[ \t]{2,}/g, " ").replace(/,(\S)/g, ", $1").trim();
   const nodes: React.ReactNode[] = [];
   const pattern = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*([^*]+)\*\*/g;
   let last = 0;
@@ -147,7 +147,7 @@ export const Hero: React.FC = () => {
   };
 
   return (
-    <SectionWrapper id="hero" className="min-h-[calc(100vh-4rem)] flex items-center relative">
+    <SectionWrapper id="hero" className="!py-6 md:!py-8 relative">
       {loading ? (
         <div className="w-full py-12">
           <div className="flex flex-col lg:flex-row items-center gap-12 animate-pulse">
@@ -170,13 +170,13 @@ export const Hero: React.FC = () => {
           animate="visible"
           className="w-full relative z-10"
         >
-          <div className="flex flex-col lg:flex-row items-center lg:items-start gap-8 lg:gap-10 rounded-[16px] border border-theme-border bg-theme-surface/80 p-5 sm:p-7 lg:p-8 shadow-card">
+          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 rounded-[16px] border border-theme-border bg-theme-surface/80 p-4 sm:p-5 shadow-card">
             {/* Image Section - Left Side */}
             <motion.div
               variants={item}
               className="flex-shrink-0"
             >
-              <div className="w-48 h-48 sm:w-56 sm:h-56 lg:w-64 lg:h-64 rounded-xl overflow-hidden border border-theme-border-strong bg-theme-subtle">
+              <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-xl overflow-hidden border border-theme-border-strong bg-theme-subtle">
                 <img
                   src={settings.profileImage || '/profile.jpg'}
                   alt={settings.fullName}
@@ -194,16 +194,16 @@ export const Hero: React.FC = () => {
             </motion.div>
 
             {/* Text Content - Right Side */}
-            <div className="flex-1 text-center lg:text-left">
+            <div className="flex-1 text-center sm:text-left">
               <motion.div variants={item}>
-                <p className="text-theme-accent text-sm font-medium mb-3">
+                <p className="text-theme-accent text-sm font-medium mb-1">
                   Welcome to my digital space
                 </p>
               </motion.div>
 
               <motion.h1
                 variants={item}
-                className="heading-1 mb-4 leading-tight"
+                className="heading-1 mb-2 leading-tight"
               >
                 {settings.fullName}
                 <span
@@ -216,14 +216,14 @@ export const Hero: React.FC = () => {
               </motion.h1>
 
               {settings.tagline && (
-                <motion.p variants={item} className="text-[15px] sm:text-base text-theme-text mb-6 leading-7 max-w-2xl mx-auto lg:mx-0">
+                <motion.p variants={item} className="text-sm sm:text-[15px] text-theme-text mb-4 leading-6 max-w-2xl">
                   {renderRichText(settings.tagline)}
                 </motion.p>
               )}
 
               <motion.div
                 variants={item}
-                className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start items-stretch sm:items-center w-full max-w-xs mx-auto lg:mx-0 lg:max-w-none"
+                className="flex flex-col sm:flex-row gap-3 justify-center sm:justify-start items-stretch sm:items-center w-full max-w-xs mx-auto sm:mx-0 sm:max-w-none"
               >
                 <Button
                   variant="primary"
@@ -253,13 +253,6 @@ export const Hero: React.FC = () => {
                   </Button>
                 )}
               </motion.div>
-            </div>
-          </div>
-
-          {/* Scroll Indicator */}
-          <div className="mt-8 md:mt-16 flex justify-center">
-            <div className="w-5 h-9 border border-theme-border rounded-full flex items-start justify-center p-1.5">
-              <div className="w-1 h-2 bg-theme-muted rounded-full" />
             </div>
           </div>
         </motion.div>
