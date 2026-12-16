@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { Breadcrumb } from "../components/ui/Breadcrumb";
 import { SectionWrapper } from "../components/layout/SectionWrapper";
 
@@ -139,15 +139,31 @@ export const FiguringOutPage: React.FC = () => {
       .catch(() => setAdded([]));
   }, []);
   const playing = selected?.src ? selected : null;
+  const canStep = catalog.filter((video) => video.src).length > 1;
+
+  const step = (direction: -1 | 1) => {
+    setSelectedIndex((current) => {
+      if (current === null || catalog.length < 2) return current;
+      for (let hop = 1; hop <= catalog.length; hop += 1) {
+        const next = (current + direction * hop + catalog.length) % catalog.length;
+        if (catalog[next]?.src) return next;
+      }
+      return current;
+    });
+  };
 
   useEffect(() => {
     if (selectedIndex === null) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setSelectedIndex(null);
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        step(event.key === "ArrowLeft" ? -1 : 1);
+      }
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [selectedIndex]);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [selectedIndex, catalog.length]);
 
   return (
     <div className="min-h-screen">
@@ -232,10 +248,30 @@ export const FiguringOutPage: React.FC = () => {
                 type="button"
                 aria-label="Close video"
                 onClick={() => setSelectedIndex(null)}
-                className="absolute top-4 right-4 bg-theme-surface border border-theme-border-strong p-2 rounded-lg text-theme-text"
+                className="absolute top-4 right-4 bg-theme-surface border border-theme-border-strong p-2 rounded-lg hover:border-theme-accent/70 transition-colors text-theme-text"
               >
                 <X size={20} />
               </button>
+              {canStep && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous video"
+                    onClick={() => step(-1)}
+                    className="absolute left-2 md:-left-14 top-1/2 -translate-y-1/2 bg-theme-surface border border-theme-border-strong p-2 rounded-lg hover:border-theme-accent/70 transition-colors text-theme-text"
+                  >
+                    <ChevronLeft size={24} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next video"
+                    onClick={() => step(1)}
+                    className="absolute right-2 md:-right-14 top-1/2 -translate-y-1/2 bg-theme-surface border border-theme-border-strong p-2 rounded-lg hover:border-theme-accent/70 transition-colors text-theme-text"
+                  >
+                    <ChevronRight size={24} />
+                  </button>
+                </>
+              )}
               <p className="mt-3 text-sm text-white">{playing.title}</p>
               <div className="mt-1">
                 <ContributorLinks people={playing.contributors} />
