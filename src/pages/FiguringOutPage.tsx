@@ -97,6 +97,12 @@ const videos: FiguredVideo[] = [
     src: "/videos/raptor.mp4",
     contributors: [],
   },
+  {
+    id: "smart-light-ldr",
+    title: "Smart Light System usign LDR",
+    src: "/videos/smart-light-ldr.mp4",
+    contributors: [],
+  },
 ];
 
 const ContributorLinks = ({ people }: { people: Contributor[] }) => people.length === 0 ? null : (
