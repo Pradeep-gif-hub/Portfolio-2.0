@@ -27,7 +27,6 @@ import { AdminExperience } from "./pages/admin/AdminExperience";
 import { AdminCertifications } from "./pages/admin/AdminCertifications";
 import { AdminPlaces } from "./pages/admin/AdminPlaces";
 import { AdminGallery } from "./pages/admin/AdminGallery";
-import { AdminVideos } from "./pages/admin/AdminVideos";
 import { AdminTools } from "./pages/admin/AdminTools";
 import { AdminSettings } from "./pages/admin/AdminSettings";
 
@@ -49,7 +48,6 @@ export const AppRouter = () => {
             <Route path="/admin/places" element={<AdminPlaces />} />
             <Route path="/admin/exploring" element={<AdminExploring />} />
             <Route path="/admin/gallery" element={<AdminGallery />} />
-            <Route path="/admin/videos" element={<AdminVideos />} />
             <Route path="/admin/tools" element={<AdminTools />} />
             <Route path="/admin/settings" element={<AdminSettings />} />
 

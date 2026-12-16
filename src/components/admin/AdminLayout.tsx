@@ -15,7 +15,6 @@ import {
   Image,
   Compass,
   MapPin,
-  Film,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -32,7 +31,6 @@ const menuItems = [
   { path: '/admin/places', label: 'Places', icon: MapPin },
   { path: '/admin/exploring', label: 'Exploring', icon: Compass },
   { path: '/admin/gallery', label: 'Gallery', icon: Image },
-  { path: '/admin/videos', label: 'Figuring out', icon: Film },
   { path: '/admin/tools', label: 'Tools', icon: Wrench },
   { path: '/admin/settings', label: 'Settings', icon: Settings },
 ];

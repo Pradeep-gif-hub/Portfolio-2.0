@@ -8,7 +8,6 @@ import Project from '../../lib/models/Project.js';
 import Settings from '../../lib/models/Settings.js';
 import Tool from '../../lib/models/Tool.js';
 import Place from '../../lib/models/Place.js';
-import Video from '../../lib/models/Video.js';
 import { verifyAuth } from '../../lib/auth.js';
 import { rewriteMedia } from '../../lib/media.js';
 
@@ -49,8 +48,6 @@ async function handler(req: VercelRequest, res: VercelResponse) {
       return handleTools(req, res);
     case 'places':
       return handlePlaces(req, res);
-    case 'videos':
-      return handleVideos(req, res);
     default:
       return res.status(400).json({ error: 'Invalid type parameter' });
   }
@@ -313,36 +310,6 @@ async function handlePlaces(req: VercelRequest, res: VercelResponse) {
     if (id && /^[0-9a-fA-F]{24}$/.test(String(id))) {
       await Place.findByIdAndDelete(id);
     }
-    return res.status(200).json({ success: true });
-  }
-
-  return res.status(405).json({ error: 'Method not allowed' });
-}
-
-async function handleVideos(req: VercelRequest, res: VercelResponse) {
-  if (req.method === 'GET') {
-    const videos = await Video.find({}).sort({ order: 1, createdAt: -1 });
-    return res.status(200).json({ success: true, data: videos });
-  }
-
-  if (req.method === 'POST') {
-    const highest = await Video.findOne({ order: { $type: 'number' } }).sort({ order: -1 }).select('order');
-    const order = typeof highest?.order === 'number' ? highest.order + 1 : await Video.countDocuments();
-    const item = await Video.create({ ...req.body, order });
-    return res.status(201).json({ success: true, data: item });
-  }
-
-  if (req.method === 'PUT') {
-    const { id, ...updates } = req.body;
-    const item = await Video.findByIdAndUpdate(id, updates, { new: true });
-    if (!item) return res.status(404).json({ error: 'Video not found' });
-    return res.status(200).json({ success: true, data: item });
-  }
-
-  if (req.method === 'DELETE') {
-    const { id } = req.query;
-    const item = await Video.findByIdAndDelete(id);
-    if (!item) return res.status(404).json({ error: 'Video not found' });
     return res.status(200).json({ success: true });
   }
 
