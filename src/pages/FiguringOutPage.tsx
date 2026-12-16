@@ -73,6 +73,12 @@ const videos: FiguredVideo[] = [
     src: "/videos/smart-gate-rfid.mp4",
     contributors: [],
   },
+  {
+    id: "radar-ultrasonic",
+    title: "Radar System Using Ultra Sonic Sensor",
+    src: "/videos/radar-ultrasonic.mp4",
+    contributors: [],
+  },
 ];
 
 const ContributorLinks = ({ people }: { people: Contributor[] }) => people.length === 0 ? null : (
