@@ -36,6 +36,7 @@ export const AdminFiguringOut = () => {
   const [editing, setEditing] = useState<FigureVideo | null>(null);
   const [form, setForm] = useState<FigureVideo>(emptyForm());
   const [uploading, setUploading] = useState(false);
+  const [uploadLabel, setUploadLabel] = useState('Choose from computer');
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
@@ -56,34 +57,65 @@ export const AdminFiguringOut = () => {
     load();
   }, []);
 
+  const postMedia = async (payload: Record<string, unknown>) => {
+    const response = await fetch('/api/media', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Upload failed');
+    return data as { id?: string; url?: string; partBytes?: number };
+  };
+
+  const sliceBase64 = (blob: Blob) => new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const comma = text.indexOf(',');
+      resolve(comma >= 0 ? text.slice(comma + 1) : text);
+    };
+    reader.onerror = () => reject(new Error('Could not read that video'));
+    reader.readAsDataURL(blob);
+  });
+
   const uploadVideo = async (file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith('video/')) {
+    if (!file.type.startsWith('video/') && !/\.mp4$/i.test(file.name)) {
       alert('Choose a video file.');
       return;
     }
-    if (file.size > 2_500_000) {
-      alert('That video is over 2.5 MB. Paste a video link instead.');
+    if (file.size > 200 * 1024 * 1024) {
+      alert('Video must be under 200 MB.');
       return;
     }
     setUploading(true);
+    let videoId = '';
     try {
-      const dataBase64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Could not read that video'));
-        reader.readAsDataURL(file);
+      const started = await postMedia({
+        action: 'video-init',
+        filename: file.name,
+        contentType: file.type || 'video/mp4',
+        byteLength: file.size,
       });
-      const response = await fetch('/api/media', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({ filename: file.name, contentType: file.type, dataBase64 }),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.url) throw new Error(data.error || 'Upload failed');
-      setForm((prev) => ({ ...prev, src: data.url }));
+      videoId = started.id || '';
+      const partBytes = started.partBytes || 1_500_000;
+      const parts = Math.ceil(file.size / partBytes);
+      for (let index = 0; index < parts; index += 1) {
+        setUploadLabel(`Uploading ${index + 1} of ${parts}…`);
+        const dataBase64 = await sliceBase64(file.slice(index * partBytes, (index + 1) * partBytes));
+        await postMedia({ action: 'video-part', id: videoId, index, dataBase64 });
+      }
+      const finished = await postMedia({ action: 'video-finish', id: videoId });
+      if (!finished.url) throw new Error('Upload failed');
+      setForm((prev) => ({ ...prev, src: finished.url || '' }));
+      setUploadLabel('Uploaded');
     } catch (error) {
+      if (videoId) {
+        await postMedia({ action: 'video-abort', id: videoId }).catch(() => undefined);
+      }
       alert(error instanceof Error ? error.message : 'Upload failed');
+      setUploadLabel('Choose from computer');
     } finally {
       setUploading(false);
     }
@@ -214,7 +246,7 @@ export const AdminFiguringOut = () => {
                       <div className="flex items-center justify-between mb-2">
                         <label className="block text-sm font-medium">Video</label>
                         <label className="text-xs text-theme-accent cursor-pointer">
-                          {uploading ? 'Uploading…' : 'Choose from computer'}
+                          {uploading ? uploadLabel : 'Choose from computer'}
                           <input
                             type="file"
                             accept="video/*"
@@ -234,7 +266,7 @@ export const AdminFiguringOut = () => {
                         placeholder="/videos/name.mp4 or https://…"
                         className="w-full px-4 py-2 bg-theme-subtle border border-theme-border-strong rounded-lg text-theme-text"
                       />
-                      <p className="text-xs text-theme-muted mt-1">Files from your computer must be under 2.5 MB. Bigger clips can use a link.</p>
+                      <p className="text-xs text-theme-muted mt-1">Choose a video from your computer, up to 200 MB. A link still works too.</p>
                     </div>
                     <label className="flex items-center gap-2 text-sm">
                       <input
