@@ -9,11 +9,12 @@ import ioclMark from "../../assets/marks/iocl.png";
 import medtechMark from "../../assets/marks/medtech.png";
 import cretogeeMark from "../../assets/marks/cretogee.png";
 import instruplexityMark from "../../assets/marks/instruplexity.png";
+import foremarkeMark from "../../assets/marks/foremarke.png";
 
 type Mark = "github" | "linkedin";
 
 const NAME_LINKS: { label: string; href: string; logo?: string; mark?: Mark }[] = [
-  { label: "Foremarke Hall, Derbyshire, England", href: "/innings?open=England" },
+  { label: "Foremarke Hall, Derbyshire, England", href: "/innings?open=England", logo: foremarkeMark },
   { label: "IOCL Mathura Refinery", href: "/experience/696b29a7cd9fedbb1a50c851", logo: ioclMark },
   { label: "NIT Jalandhar", href: "/journey", logo: nitjMark },
   { label: "Instruplexity", href: "https://instrumentation.awasthi.tech/", logo: instruplexityMark },
@@ -30,7 +31,7 @@ const MarkIcon = ({ mark, logo }: { mark?: Mark; logo?: string }) => {
   if (mark === "github") return <Github size={14} className="shrink-0" aria-hidden="true" />;
   if (mark === "linkedin") return <Linkedin size={14} className="shrink-0" aria-hidden="true" />;
   if (!logo) return null;
-  return <img src={logo} alt="" className="h-4 w-auto max-w-8 shrink-0 object-contain" />;
+  return <img src={logo} alt="" className="h-4 w-auto max-w-10 shrink-0 rounded-[2px] object-contain" />;
 };
 
 const TextLink = ({
